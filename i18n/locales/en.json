@@ -225,5 +225,10 @@
   "Are you sure you want to delete this collection? This action is irreversible.": "Are you sure you want to delete this collection? This action is irreversible.",
   "Type delete to confirm deletion": "Type delete to confirm deletion",
   "Confirm Deletion": "Confirm Deletion",
-  "This search term isn't allowed.": "This search term isn't allowed."
+  "This search term isn't allowed.": "This search term isn't allowed.",
+  "Visibility of the skin": "Visibility of the skin",
+  "Search": "Search",
+  "Required.": "Required.",
+  "Invalid URL": "Invalid URL",
+  "Invalid UUID or Name": "Invalid UUID or Name"
 }
