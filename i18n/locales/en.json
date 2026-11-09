@@ -287,5 +287,6 @@
   "Requires Basic Subscription": "Requires Basic Subscription",
   "Owned by your linked account": "Owned by your linked account",
   "Not available": "Not available",
-  "Requires Plus Subscription": "Requires Plus Subscription"
+  "Requires Plus Subscription": "Requires Plus Subscription",
+  "n_skins_not_submitted": "Stopped after an error. 1 skin was not submitted | Stopped after an error. {n} skins were not submitted"
 }
