@@ -81,6 +81,8 @@
                     hide-details
                     single-line
                     min-width="20vw"
+                    prepend-inner-icon="mdi-magnify"
+                    :aria-label="$t('Search Skins')"
                 />
             </v-expand-x-transition>
         </div>
@@ -135,10 +137,11 @@
                 color="info"
             >
                 <a v-if="authStore.authed" class="img-link" href="https://account.mineskin.org"
+                   :aria-label="$t('Account')"
                    @click.prevent="jobsDrawer = !jobsDrawer">
                     <v-img :src="authStore.user?.picture||PLACEHOLDER_HEAD" alt="User Avatar"></v-img>
                 </a>
-                <v-btn v-else icon @click="jobsDrawer = !jobsDrawer">
+                <v-btn v-else icon @click="jobsDrawer = !jobsDrawer" :aria-label="$t('Sign In')">
                     <a class="img-link text-white"
                        @click.prevent
                        href="https://account.mineskin.org/?utm_source=web&utm_medium=link&utm_campaign=nav_avatar">
@@ -176,16 +179,24 @@ const {smAndUp, mdAndUp} = useDisplay();
 const {authed, grants} = storeToRefs(authStore);
 const {jobsSorted, jobsDrawer, jobCount, pendingJobCount} = storeToRefs(queueStore);
 
-const filter = ref(route.query?.search || '');
+const filter = ref<string>(`${ route.query?.search || '' }`);
+
+// keep the field in line with the page, e.g. after browser back or leaving the search results
+watch(() => route.query?.search, (value) => {
+    filter.value = `${ value || '' }`;
+});
 
 const search = () => {
-    if (filter.value === '') {
+    // clearing the field sets it to null
+    const term = (filter.value || '').trim();
+    if (term === '') {
         return;
     }
     router.push({
-        path: '/skins',
+        // localePath keeps the visitor's language, a bare /skins switched back to English
+        path: localePath('/skins'),
         query: {
-            search: filter.value
+            search: term
         },
         force: true,
     });

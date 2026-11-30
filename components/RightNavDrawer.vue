@@ -20,7 +20,7 @@
             <v-list-item v-if="authStore.authed">
                 <template v-slot:prepend>
                     <v-avatar class="user-avatar" :class="{'member':isMember}">
-                        <v-img :src="authStore.user?.picture" alt="User Avatar"></v-img>
+                        <v-img :src="authStore.user?.picture||PLACEHOLDER_HEAD" alt="User Avatar"></v-img>
                     </v-avatar>
                 </template>
                 <v-list-item-action>
@@ -59,6 +59,7 @@
                 density="compact"
                 class="mx-4 mt-4"
                 prepend-inner-icon="mdi-translate"
+                :aria-label="$t('Language')"
                 :model-value="locale"
                 :items="locales"
                 item-title="name"
@@ -66,8 +67,9 @@
                 @update:model-value="setLocale"
                 hide-details
             ></v-select>
-            <div class="my-1 mx-2">Help to <a href="https://docs.mineskin.org/docs/wiki/translations" target="_blank">translate
-                MineSkin</a></div>
+            <div class="my-1 mx-2">
+                <a href="https://docs.mineskin.org/docs/wiki/translations" target="_blank">{{ $t("Help translate MineSkin") }}</a>
+            </div>
         </div>
     </v-navigation-drawer>
 </template>
@@ -76,6 +78,7 @@ import { useAuthStore } from "~/stores/auth";
 import { useQueueStore } from "~/stores/queue";
 import { storeToRefs } from "pinia";
 import { computed } from "vue";
+import { PLACEHOLDER_HEAD } from "~/util/skin";
 
 const {locale, locales, setLocale} = useI18n();
 const localePath = useLocalePath();

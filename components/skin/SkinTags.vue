@@ -11,17 +11,35 @@ a {
                     class="mr-1"
             >
                 <template v-slot:prepend v-if="authed">
-                    <a @click="upvote(tag)" :title="tag.vote==='up'?'Upvoted':'Upvote'" style="min-width: 18px">
-                        <v-progress-circular indeterminate color="green" size="16" width="2" v-if="submittingVote"/>
+                    <a role="button"
+                       tabindex="0"
+                       :title="voteLabel(tag, 'up')"
+                       :aria-label="voteLabel(tag, 'up') + ': ' + tag.tag"
+                       :aria-pressed="tag.vote === 'up'"
+                       :aria-disabled="submittingVote"
+                       style="min-width: 18px"
+                       @click="upvote(tag)"
+                       @keydown.enter="upvote(tag)"
+                       @keydown.space.prevent="upvote(tag)">
+                        <v-progress-circular indeterminate color="green" size="16" width="2" v-if="isVoting(tag, 'up')"/>
                         <v-icon v-else :color="tag.vote === 'up' ? 'green' : ''" :icon="tag.suggested ? 'mdi-check' : 'mdi-arrow-up'"></v-icon>
                     </a>
                 </template>
-                <span class="mx-1" :title="tag.suggested ? 'Suggested Tag' : ''">
+                <span class="mx-1" :title="tag.suggested ? $t('Suggested Tag') : ''">
                     {{ tag.tag }}
                 </span>
                 <template v-slot:append v-if="authed">
-                    <a @click="downvote(tag)" :title="tag.vote==='down'?'Downvoted':'Downvote'" style="min-width: 18px">
-                        <v-progress-circular indeterminate color="red" size="16" width="2" v-if="submittingVote"/>
+                    <a role="button"
+                       tabindex="0"
+                       :title="voteLabel(tag, 'down')"
+                       :aria-label="voteLabel(tag, 'down') + ': ' + tag.tag"
+                       :aria-pressed="tag.vote === 'down'"
+                       :aria-disabled="submittingVote"
+                       style="min-width: 18px"
+                       @click="downvote(tag)"
+                       @keydown.enter="downvote(tag)"
+                       @keydown.space.prevent="downvote(tag)">
+                        <v-progress-circular indeterminate color="red" size="16" width="2" v-if="isVoting(tag, 'down')"/>
                         <v-icon v-else :color="tag.vote === 'down' ? 'red' : ''" :icon="tag.suggested ? 'mdi-close' : 'mdi-arrow-down'"></v-icon>
                     </a>
                 </template>
@@ -33,7 +51,7 @@ a {
                 <template v-slot:prepend>
                     <v-icon>mdi-plus</v-icon>
                 </template>
-                <span>Add Tag</span>
+                <span>{{ $t("Add Tag") }}</span>
             </v-chip>
             <v-text-field v-else-if="authed"
                           ref="newTagInput"
@@ -41,7 +59,9 @@ a {
                           variant="outlined"
                           width="200"
                           max-width="200"
-                          placeholder="Tag"
+                          :placeholder="$t('Tag')"
+                          :aria-label="$t('Add Tag')"
+                          :maxlength="32"
                           :rules="tagRules"
                           class="new-tag-input"
                           v-model="newTag"
@@ -88,12 +108,14 @@ const authStore = useAuthStore();
 const {authed} = storeToRefs(authStore);
 
 const {$mineskin, $notify, $gtag} = useNuxtApp();
+const {t: $t} = useI18n();
 
 const newTagInput = useTemplateRef('newTagInput');
 
 const tagRules = [
-    (v: string) => v.length <= 32 || 'Max 32 characters',
-    (v: string) => /^[a-z- ]*$/.test(v) || 'Only lowercase letters, spaces and hyphens allowed'
+    (v: string) => v.length <= 32 || $t('Max 32 characters'),
+    // case-insensitive: the tag is lowercased on submit
+    (v: string) => /^[a-z- ]*$/i.test(v) || $t('Only letters, spaces and hyphens allowed')
 ]
 const addingTag = ref(false);
 const newTag = ref("");
@@ -112,6 +134,20 @@ const downvote = async (tag: TagInfo) => {
 };
 
 const submittingVote = ref(false);
+// which tag + direction is being submitted, so only that arrow shows a spinner
+const votingTag = ref<{ tag: string, vote: TagVoteType } | null>(null);
+
+const isVoting = (tag: TagInfo, vote: 'up' | 'down') => {
+    return submittingVote.value && votingTag.value?.tag === tag.tag && `${ votingTag.value?.vote }` === vote;
+};
+
+const voteLabel = (tag: TagInfo, vote: 'up' | 'down') => {
+    if (vote === 'up') {
+        return tag.vote === 'up' ? $t('Upvoted') : $t('Upvote');
+    }
+    return tag.vote === 'down' ? $t('Downvoted') : $t('Downvote');
+};
+
 const doVote = async (tag: TagInfo, vote: TagVoteType) => {
     if (submittingVote.value) return;
     console.log("Voting tag", tag, vote);
@@ -123,6 +159,7 @@ const doVote = async (tag: TagInfo, vote: TagVoteType) => {
         console.error(e);
     }
     submittingVote.value = true;
+    votingTag.value = {tag: tag.tag, vote};
     try {
         const token = await until(tagTurnstileToken).not.toBeNull({timeout: 5000});
         tagTurnstile.value = false;
@@ -138,13 +175,14 @@ const doVote = async (tag: TagInfo, vote: TagVoteType) => {
     } catch (e) {
         console.error(e);
         $notify({
-            text: 'Failed to submit vote. Please try again.',
+            text: $t('Failed to submit vote. Please try again.'),
             color: 'error'
         });
     } finally {
         tagTurnstileToken.value = null;
         tagTurnstile.value = true;
         submittingVote.value = false;
+        votingTag.value = null;
     }
 };
 
@@ -159,8 +197,22 @@ const toggleNewTagInput = () => {
 };
 
 const submitTag = async () => {
-    const tag = newTag.value;
+    const tag = (newTag.value || '').trim().toLowerCase();
     if (!tag) {
+        return;
+    }
+    // don't send something the input is already flagging as invalid
+    if (tagRules.some(rule => rule(tag) !== true)) {
+        return;
+    }
+    // adding a tag that is already listed is just an upvote for it
+    const existing = tags.value?.find(t => t.tag === tag);
+    if (existing) {
+        addingTag.value = false;
+        newTag.value = "";
+        if (existing.vote !== TagVoteType.UP) {
+            await doVote(existing, TagVoteType.UP);
+        }
         return;
     }
     console.log("Submitting tag", tag);
@@ -184,7 +236,7 @@ const submitTag = async () => {
         } else {
             removeOptimisticTag(optimisticTag);
             $notify({
-                text: 'Failed to add tag. Please try again.',
+                text: $t('Failed to add tag. Please try again.'),
                 color: 'error'
             });
         }
@@ -192,7 +244,7 @@ const submitTag = async () => {
         console.error(e);
         removeOptimisticTag(optimisticTag);
         $notify({
-            text: 'Failed to add tag. Please try again.',
+            text: $t('Failed to add tag. Please try again.'),
             color: 'error'
         });
     } finally {

@@ -39,7 +39,7 @@
 import { SkinVisibility2 } from "@mineskin/types";
 import type { CollectionLimits, ListedCollection } from "~/types/Collection";
 
-const {$mineskin} = useNuxtApp();
+const {$mineskin, $notify} = useNuxtApp();
 const {t: $t} = useI18n();
 
 const props = defineProps<{
@@ -104,6 +104,13 @@ async function apply() {
             emit('saved', res.collection);
             dialog.value = false;
         }
+    } catch (e) {
+        // API errors are reported by the client; this is the request itself failing
+        console.error('Failed to save collection', e);
+        $notify({
+            text: $t('Failed to save collection. Please try again.'),
+            color: 'error'
+        });
     } finally {
         saving.value = false;
     }
