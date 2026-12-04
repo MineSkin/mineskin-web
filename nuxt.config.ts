@@ -104,6 +104,13 @@ export default defineNuxtConfig({
 
     },
 
+    vite: {
+        build: {
+            // Inlined fonts are downloaded with the CSS even when the page has no characters in their unicode-range.
+            assetsInlineLimit: (file) => /\.woff2?$/.test(file) ? false : undefined
+        }
+    },
+
     i18n: {
         strategy: 'prefix_and_default',
         baseUrl: 'https://mineskin.org',
