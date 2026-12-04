@@ -6,15 +6,20 @@
                 <p>{{ $t("Automate Minecraft Skin Signature Generation") }}</p>
             </v-col>
         </v-row>
-        <v-row justify="center" v-if="notificationBanner">
-            <v-col cols="12" md="8">
-                <v-card :color="notificationBanner.color||'warning'" :href="notificationBanner.link||false"
-                        target="_blank">
-                    <v-card-title>{{ notificationBanner.title }}</v-card-title>
-                    <v-card-text>{{ notificationBanner.text }}</v-card-text>
-                </v-card>
-            </v-col>
-        </v-row>
+        <!-- flags and dismissals are only known in the browser -->
+        <ClientOnly>
+            <v-row v-if="notificationBanner">
+                <v-col cols="12">
+                    <v-alert density="compact" class="text-break" :color="notificationBanner.color||'warning'" closable
+                             @click:close="dismissNotificationBanner">
+                        <strong class="me-2">{{ notificationBanner.title }}</strong>
+                        <a v-if="notificationBanner.link" :href="notificationBanner.link" target="_blank"
+                           style="color: inherit">{{ notificationBanner.text || notificationBanner.link }}</a>
+                        <span v-else>{{ notificationBanner.text }}</span>
+                    </v-alert>
+                </v-col>
+            </v-row>
+        </ClientOnly>
         <v-row>
             <v-col cols="12">
                 <LatestSkinsPreviewList/>
@@ -58,6 +63,9 @@
 </template>
 <script setup lang="ts">
 import { useNuxtApp, useState } from "#app";
+import { storeToRefs } from "pinia";
+import { useNow } from "@vueuse/core";
+import { useSettingsStore } from "~/stores/settings";
 import AdWrappper from "~/components/ad/AdWrappper.vue";
 import LatestSkinsPreviewList from "~/components/skin/LatestSkinsPreviewList.vue";
 import MainFAQ from "~/components/MainFAQ.vue";
@@ -68,14 +76,35 @@ import '~/assets/css/font.css'
 
 const {$notify, $flags} = useNuxtApp();
 
-const notificationBanner = computed(() => {
+const {dismissedNotificationBanners} = storeToRefs(useSettingsStore());
+
+const now = useNow({interval: 1000 * 30});
+
+const ISO_DATE_TIME_WITH_ZONE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/;
+
+const activeNotificationBanner = computed(() => {
     try {
         if ($flags.hasFeature('web.notification_banner')) {
-            return JSON.parse($flags.getValue('web.notification_banner'));
+            const banner = JSON.parse($flags.getValue('web.notification_banner'));
+            if (banner?.title || banner?.text) {
+                return {...banner, id: banner.id || `${ banner.title } ${ banner.text }`};
+            }
         }
     } catch (e) {
         console.error('Failed to parse notification banner flag', e);
     }
     return undefined;
 })
+
+const notificationBanner = computed(() => {
+    const banner = activeNotificationBanner.value;
+    if (!banner || dismissedNotificationBanners.value.includes(banner.id)) return undefined;
+    // an invalid date never hides the banner
+    if (ISO_DATE_TIME_WITH_ZONE.test(banner.until) && now.value.getTime() >= Date.parse(banner.until)) return undefined;
+    return banner;
+})
+
+const dismissNotificationBanner = () => {
+    dismissedNotificationBanners.value.push(notificationBanner.value.id);
+}
 </script>
