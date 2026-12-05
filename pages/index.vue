@@ -8,8 +8,18 @@
         </v-row>
         <!-- flags and dismissals are only known in the browser -->
         <ClientOnly>
-            <v-row v-if="notificationBanner">
-                <v-col cols="12">
+            <v-row v-if="notificationBanner" justify="center">
+                <v-col v-if="notificationBanner.large === true" cols="12" md="8" class="position-relative">
+                    <v-card :color="notificationBanner.color||'warning'" :href="notificationBanner.link||false"
+                            target="_blank">
+                        <v-card-title class="text-wrap pe-12">{{ notificationBanner.title }}</v-card-title>
+                        <v-card-text>{{ notificationBanner.text }}</v-card-text>
+                    </v-card>
+                    <!-- outside the card, which is a link when the flag has one -->
+                    <v-btn icon="$close" size="small" variant="text" class="position-absolute top-0 right-0 ma-4"
+                           :aria-label="$t('$vuetify.close')" @click="dismissNotificationBanner"/>
+                </v-col>
+                <v-col v-else cols="12">
                     <v-alert density="compact" class="text-break" :color="notificationBanner.color||'warning'" closable
                              @click:close="dismissNotificationBanner">
                         <strong class="me-2">{{ notificationBanner.title }}</strong>
