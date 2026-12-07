@@ -42,3 +42,16 @@ export type FileJson = FilePropertyBag & {
     size: number;
     lastModified: number;
 }
+
+/**
+ * Reads the pixel dimensions of an image (data) URL in the browser.
+ * Resolves to undefined if the browser can't decode it as an image.
+ */
+export function imageDimensions(src: string): Promise<{ width: number, height: number } | undefined> {
+    return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => resolve({width: img.naturalWidth, height: img.naturalHeight});
+        img.onerror = () => resolve(undefined);
+        img.src = src;
+    });
+}

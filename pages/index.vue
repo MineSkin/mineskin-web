@@ -57,7 +57,7 @@
 
         <v-row justify="center" class="my-4">
             <v-col cols="12" lg="5" xl="3" order-md="last">
-                <h4 class="text-h5 mb-4">Stats</h4>
+                <h4 class="text-h5 mb-4">{{ $t("Stats") }}</h4>
                 <StatsPanel/>
             </v-col>
             <v-col cols="12" lg="7" xl="6">

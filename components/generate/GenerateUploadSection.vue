@@ -56,6 +56,9 @@
         <v-row class="flex-1-1-100" align="end">
             <v-col>
                 {{ $t("Drag skin image files here to generate signatures for them") }}
+                <div class="text-caption text-medium-emphasis">
+                    {{ $t("PNG, 64x64 or 64x32 pixels, up to 20KB") }}
+                </div>
             </v-col>
         </v-row>
         <!--        <v-row justify="center" align="center" class="my-2">-->
