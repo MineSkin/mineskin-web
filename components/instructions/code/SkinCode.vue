@@ -5,7 +5,9 @@
             :content-key="'instructions_code_'+type"
             lang="java"
             :value="getText()"
-            readonly width="100%"/>
+            readonly width="100%">
+            <template #actions><slot name="actions"/></template>
+        </copy-text-area>
         <component :is="format" ref="formatted">
             <template v-slot:skinValue>{{ skin.texture.data.value }}</template>
             <template v-slot:skinSignature>{{ skin.texture.data.signature }}</template>

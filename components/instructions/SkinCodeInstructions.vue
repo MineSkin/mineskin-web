@@ -9,21 +9,43 @@
             :class="smAndDown ? 'mb-2' : 'mr-2'"
             :style="smAndDown ? undefined : {'--v-tabs-height': '36px'}"
         >
-            <v-tab v-for="tab in tabs" :key="tab.value" :value="tab.value">
-                {{ tab.label }}
-                <span v-if="'suffix' in tab" class="text-caption text-medium-emphasis ml-1 text-none">{{ tab.suffix }}</span>
-            </v-tab>
+            <v-tab v-for="tab in tabs" :key="tab.value" :value="tab.value" :text="tab.label"/>
         </v-tabs>
 
         <v-tabs-window v-model="type" :direction="direction"  class="w-100" >
             <v-tabs-window-item v-for="tab in tabs" :key="tab.value" :value="tab.value">
-                <div>
-                    <SkinCode
-                        :skin="skin"
-                        :type="tab.value"
-                        :label="$t('Code') + ' · ' + ('suffix' in tab ? tab.label + ' ' + tab.suffix : tab.label)"
-                    />
-                </div>
+                <SkinCode
+                    v-if="tab.value === 'mojang'"
+                    :key="mojangType"
+                    :skin="skin"
+                    :type="mojangType"
+                    :label="$t('Code') + ' · Mojang ' + mojangVersionLabel"
+                >
+                    <template #actions>
+                        <v-menu>
+                            <template v-slot:activator="{ props }">
+                                <v-btn v-bind="props" variant="outlined" size="small" append-icon="mdi-menu-down" class="text-none">
+                                    {{ mojangVersionLabel }}
+                                </v-btn>
+                            </template>
+                            <v-list density="compact" :selected="[mojangType]" @update:selected="mojangType = $event[0]" mandatory>
+                                <v-list-item
+                                    v-for="version in mojangVersions"
+                                    :key="version.value"
+                                    :value="version.value"
+                                    :title="version.label"
+                                    color="primary"
+                                />
+                            </v-list>
+                        </v-menu>
+                    </template>
+                </SkinCode>
+                <SkinCode
+                    v-else
+                    :skin="skin"
+                    :type="tab.value"
+                    :label="$t('Code') + ' · ' + tab.label"
+                />
             </v-tabs-window-item>
         </v-tabs-window>
     </div>
@@ -41,9 +63,15 @@ const props = defineProps<{
 const tabs = [
     {value: 'paper', label: 'Paper'},
     {value: 'spigot', label: 'Spigot'},
-    {value: 'mojang_modern', label: 'Mojang', suffix: '1.21.9+'},
-    {value: 'mojang', label: 'Mojang', suffix: '1.21.8-'},
+    {value: 'mojang', label: 'Mojang'},
     {value: 'json', label: 'JSON'},
 ] as const;
 const type = ref<typeof tabs[number]['value']>('paper');
+
+const mojangVersions = [
+    {value: 'mojang_modern', label: '1.21.9+'},
+    {value: 'mojang', label: '1.21.8-'},
+] as const;
+const mojangType = ref<typeof mojangVersions[number]['value']>('mojang_modern');
+const mojangVersionLabel = computed(() => mojangVersions.find(version => version.value === mojangType.value)!.label);
 </script>
