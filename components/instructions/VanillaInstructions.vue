@@ -17,17 +17,17 @@
 
         <v-tabs-window v-model="selectedTab" :direction="direction" class="w-100">
             <v-tabs-window-item value="give">
-                <v-chip-group v-model="giveVersion" mandatory selected-class="text-primary" variant="outlined" column>
-                    <v-chip v-for="version in giveVersions" :key="version.value" :value="version.value" size="small">
-                        {{ version.label }}
-                    </v-chip>
-                </v-chip-group>
                 <VanillaCommand
                     :key="giveVersion"
                     :skin="skin"
                     :version="giveVersion"
                     :label="$t('Vanilla') + ' · ' + $t('Give') + ' ' + giveVersionLabel"
                 />
+                <v-chip-group v-model="giveVersion" mandatory selected-class="text-primary" variant="outlined" column>
+                    <v-chip v-for="version in giveVersions" :key="version.value" :value="version.value" size="small">
+                        {{ version.label }}
+                    </v-chip>
+                </v-chip-group>
             </v-tabs-window-item>
             <v-tabs-window-item v-for="tab in extraTabs" :key="tab.value" :value="tab.value">
                 <div>
