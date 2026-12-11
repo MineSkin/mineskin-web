@@ -7,7 +7,10 @@
             class="mr-2"
         >
             <v-tab text="Paper" value="paper"></v-tab>
-            <v-tab text="Mojang" value="mojang"></v-tab>
+            <v-tab text="Spigot" value="spigot"></v-tab>
+            <v-tab text="Mojang 1.21.9+" value="mojang_modern"></v-tab>
+            <v-tab text="Mojang 1.21.8-" value="mojang"></v-tab>
+            <v-tab text="JSON" value="json"></v-tab>
         </v-tabs>
 
         <v-tabs-window v-model="type" direction="vertical"  class="w-100" >
@@ -26,6 +29,6 @@ import { ref } from "vue";
 const props = defineProps<{
     skin: SkinInfo2;
 }>();
-const types = ['paper','mojang'];
-const type = ref('paper');
+const types = ['paper', 'spigot', 'mojang_modern', 'mojang', 'json'] as const;
+const type = ref<typeof types[number]>('paper');
 </script>

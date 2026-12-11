@@ -27,10 +27,13 @@ import CopyTextArea from "~/components/skin/CopyTextArea.vue";
 import CopyTextField from "~/components/skin/CopyTextField.vue";
 import VanillaFormat21 from "~/components/instructions/vanilla/VanillaFormat21.vue";
 import VanillaFormat215 from "~/components/instructions/vanilla/VanillaFormat215.vue";
+import VanillaFormatMannequin from "./VanillaFormatMannequin.vue";
+import VanillaFormatHeadBlock from "./VanillaFormatHeadBlock.vue";
+import VanillaFormatWear from "./VanillaFormatWear.vue";
 
 const props = defineProps<{
     skin: SkinInfo2;
-    version: 12 | 13 | 16 | 21 | 215;
+    version: 12 | 13 | 16 | 21 | 215 | 'mannequin' | 'block' | 'wear';
 }>();
 const format = computed(() => {
     switch (props.version) {
@@ -44,6 +47,12 @@ const format = computed(() => {
             return VanillaFormat21;
         case 215:
             return VanillaFormat215;
+        case 'mannequin':
+            return VanillaFormatMannequin;
+        case 'block':
+            return VanillaFormatHeadBlock;
+        case 'wear':
+            return VanillaFormatWear;
     }
 });
 
