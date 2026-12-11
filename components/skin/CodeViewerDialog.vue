@@ -85,7 +85,7 @@ pre.code-viewer--fullscreen {
 }
 </style>
 <template>
-    <v-dialog v-model="open" class="code-viewer-dialog" width="auto" min-width="min(560px, 100%)" max-width="1000" :fullscreen="smAndDown" scrollable>
+    <v-dialog v-model="open" class="code-viewer-dialog" width="auto" min-width="min(560px, 100%)" max-width="min(1400px, 95vw)" :fullscreen="smAndDown" scrollable>
         <v-card :title="label || $t('Usage example')" prepend-icon="mdi-code-braces">
             <template v-slot:append>
                 <v-tooltip v-if="hasBlobs" location="bottom" :text="blobToggleText">
