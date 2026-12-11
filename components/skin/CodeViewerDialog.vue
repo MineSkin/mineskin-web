@@ -72,10 +72,35 @@ pre.code-viewer--fullscreen {
     text-decoration: none;
 }
 </style>
+<style>
+/* Anchor the dialog near the top so expanding the texture data grows it downwards
+   instead of moving the header (and the toggle under the cursor). */
+.code-viewer-dialog:not(.v-dialog--fullscreen) {
+    align-items: flex-start;
+}
+
+.code-viewer-dialog:not(.v-dialog--fullscreen) > .v-overlay__content {
+    margin-top: 10vh;
+    max-height: calc(100% - 10vh - 24px);
+}
+</style>
 <template>
-    <v-dialog v-model="open" width="auto" min-width="min(560px, 100%)" max-width="1000" :fullscreen="smAndDown" scrollable>
+    <v-dialog v-model="open" class="code-viewer-dialog" width="auto" min-width="min(560px, 100%)" max-width="1000" :fullscreen="smAndDown" scrollable>
         <v-card :title="label || $t('Usage example')" prepend-icon="mdi-code-braces">
             <template v-slot:append>
+                <v-tooltip v-if="hasBlobs" location="bottom" :text="blobToggleText">
+                    <template v-slot:activator="{ props: tooltipProps }">
+                        <v-btn
+                            v-bind="tooltipProps"
+                            :icon="showFullBlobs ? 'mdi-unfold-less-horizontal' : 'mdi-unfold-more-horizontal'"
+                            variant="text"
+                            size="small"
+                            :aria-label="blobToggleText"
+                            :aria-pressed="showFullBlobs"
+                            @click="showFullBlobs = !showFullBlobs"
+                        />
+                    </template>
+                </v-tooltip>
                 <v-btn icon="mdi-close" variant="text" size="small" :aria-label="$t('Close')" @click="open = false"/>
             </template>
             <v-card-text>
@@ -92,16 +117,7 @@ pre.code-viewer--fullscreen {
                     :class="'tok-' + token.type"
                 >{{ token.text }}</span></template></pre>
             </v-card-text>
-            <v-card-actions class="flex-wrap ga-2">
-                <v-switch
-                    v-if="hasBlobs"
-                    v-model="showFullBlobs"
-                    :label="$t('Show full texture data')"
-                    color="primary"
-                    density="compact"
-                    hide-details
-                    class="ml-2 flex-grow-0"
-                />
+            <v-card-actions class="px-6 pb-4">
                 <v-btn
                     class="ml-auto"
                     prepend-icon="mdi-content-copy"
@@ -128,11 +144,13 @@ const emit = defineEmits<{
 }>();
 
 const {smAndDown} = useDisplay();
+const {t} = useI18n();
 const open = defineModel<boolean>({default: false});
 const showFullBlobs = ref(false);
 
 const tokens = computed(() => tokenize(props.value, detectLang(props.value, props.lang)));
 const hasBlobs = computed(() => tokens.value.some(t => t.blob));
+const blobToggleText = computed(() => showFullBlobs.value ? t('Shorten texture data') : t('Show full texture data'));
 
 // Shows the start of a long base64 string; the full value is still what gets copied.
 function shortenBlob(quoted: string) {
