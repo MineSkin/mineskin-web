@@ -4,7 +4,7 @@
             :model-value="value"
             :aria-label="label"
             class="example-textarea"
-            rows="8"
+            :rows="rows"
             no-resize
             hide-details
             readonly
@@ -23,7 +23,7 @@
                 color="primary"
                 size="small"
                 @click="copyToClipboard('textarea')"
-            >{{ justCopied ? $t('Copied!') : 'Copy' }}</v-btn>
+            >{{ justCopied ? $t('Copied!') : $t('Copy') }}</v-btn>
         </div>
         <CodeViewerDialog
             v-if="lang"
@@ -41,13 +41,14 @@ import { useNuxtApp } from "nuxt/app";
 import type { CodeLang } from "~/util/codeTokens";
 import CodeViewerDialog from "~/components/skin/CodeViewerDialog.vue";
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
     value: string,
     contentKey?: string,
     label?: string,
+    rows?: number,
     /** Language of the value. When set, an expand button opens it in a highlighted viewer. */
     lang?: CodeLang
-}>();
+}>(), {rows: 8});
 
 const {$gtag, $notify} = useNuxtApp();
 const {t: $t} = useI18n();

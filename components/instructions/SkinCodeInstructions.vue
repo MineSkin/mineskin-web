@@ -18,7 +18,11 @@
         <v-tabs-window v-model="type" :direction="direction"  class="w-100" >
             <v-tabs-window-item v-for="tab in tabs" :key="tab.value" :value="tab.value">
                 <div>
-                    <SkinCode :skin="skin" :type="tab.value" :label="'suffix' in tab ? tab.label + ' ' + tab.suffix : tab.label"/>
+                    <SkinCode
+                        :skin="skin"
+                        :type="tab.value"
+                        :label="$t('Code') + ' · ' + ('suffix' in tab ? tab.label + ' ' + tab.suffix : tab.label)"
+                    />
                 </div>
             </v-tabs-window-item>
         </v-tabs-window>

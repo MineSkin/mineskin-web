@@ -12,6 +12,10 @@ pre.code-viewer {
     overflow-x: auto;
 }
 
+pre.code-viewer--fullscreen {
+    overflow-wrap: anywhere;
+}
+
 .tok-punct {
     color: rgba(255, 255, 255, 0.72);
 }
@@ -75,7 +79,7 @@ pre.code-viewer {
                 <v-btn icon="mdi-close" variant="text" size="small" :aria-label="$t('Close')" @click="open = false"/>
             </template>
             <v-card-text>
-                <pre class="code-viewer"><template v-for="(token, index) in tokens" :key="index"><span
+                <pre class="code-viewer" :class="{'code-viewer--fullscreen': smAndDown}"><template v-for="(token, index) in tokens" :key="index"><span
                     v-if="token.blob && !showFullBlobs"
                     class="tok-string tok-blob"
                     role="button"

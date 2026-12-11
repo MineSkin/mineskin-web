@@ -21,7 +21,11 @@
                        :style="smAndDown ? undefined : {'--example-min-height': '253px'}">
             <v-tabs-window-item v-for="tab in tabs" :key="tab.value" :value="tab.value">
                 <div>
-                    <VanillaCommand :skin="skin" :version="tab.value" :label="'suffix' in tab ? $t(tab.label) + ' ' + tab.suffix : tab.label"/>
+                    <VanillaCommand
+                        :skin="skin"
+                        :version="tab.value"
+                        :label="$t('Vanilla') + ' · ' + ('suffix' in tab ? $t(tab.label) + ' ' + tab.suffix : tab.label)"
+                    />
                 </div>
             </v-tabs-window-item>
         </v-tabs-window>
