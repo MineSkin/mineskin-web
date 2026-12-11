@@ -3,6 +3,7 @@
         <copy-text-area
             location="prepend"
             :content-key="'instructions_vanilla_'+version"
+            lang="command"
             :value="getText()"
             readonly width="100%"/>
         <component :is="format" ref="formatted">

@@ -3,6 +3,7 @@
         <copy-text-area
             location="prepend"
             :content-key="'instructions_code_'+type"
+            lang="java"
             :value="getText()"
             readonly width="100%"/>
         <component :is="format" ref="formatted">
