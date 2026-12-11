@@ -62,7 +62,6 @@ const props = defineProps<{
 }>();
 const tabs = [
     {value: 'paper', label: 'Paper'},
-    {value: 'spigot', label: 'Spigot'},
     {value: 'mojang', label: 'Mojang'},
     {value: 'json', label: 'JSON'},
 ] as const;
