@@ -1,47 +1,40 @@
 <template>
-    <v-textarea :model-value="value">
-        <template v-slot:[location]>
-            <div class="d-flex flex-column ga-2">
-                <v-tooltip location="bottom" :text="tooltipText">
-                    <template v-slot:activator="{ props }">
-                        <v-icon
-                            v-bind="props"
-                            @click="copyToClipboard('textarea')"
-                            @keydown.enter="copyToClipboard('textarea')"
-                            @keydown.space.prevent="copyToClipboard('textarea')"
-                            role="button"
-                            tabindex="0"
-                            :aria-label="tooltipText"
-                        >mdi-content-copy
-                        </v-icon>
-                    </template>
-                </v-tooltip>
-                <v-tooltip v-if="lang" location="bottom" :text="$t('Expand')">
-                    <template v-slot:activator="{ props }">
-                        <v-icon
-                            v-bind="props"
-                            @click="viewerOpen = true"
-                            @keydown.enter="viewerOpen = true"
-                            @keydown.space.prevent="viewerOpen = true"
-                            role="button"
-                            tabindex="0"
-                            :aria-label="$t('Expand')"
-                        >mdi-arrow-expand
-                        </v-icon>
-                    </template>
-                </v-tooltip>
-                <!-- Inside the slot so the component keeps one root element; the dialog renders in an overlay. -->
-                <CodeViewerDialog
-                    v-if="lang"
-                    v-model="viewerOpen"
-                    :value="value"
-                    :lang="lang"
-                    :copied="justCopied"
-                    @copy="copyToClipboard('viewer')"
-                />
-            </div>
-        </template>
-    </v-textarea>
+    <div>
+        <v-textarea
+            :model-value="value"
+            :aria-label="label"
+            class="example-textarea"
+            rows="8"
+            no-resize
+            hide-details
+            readonly
+        />
+        <div class="d-flex justify-end ga-2 mt-2">
+            <v-btn
+                v-if="lang"
+                prepend-icon="mdi-arrow-expand"
+                variant="text"
+                size="small"
+                @click="viewerOpen = true"
+            >{{ $t('Expand') }}</v-btn>
+            <v-btn
+                prepend-icon="mdi-content-copy"
+                variant="tonal"
+                color="primary"
+                size="small"
+                @click="copyToClipboard('textarea')"
+            >{{ justCopied ? $t('Copied!') : 'Copy' }}</v-btn>
+        </div>
+        <CodeViewerDialog
+            v-if="lang"
+            v-model="viewerOpen"
+            :value="value"
+            :lang="lang"
+            :label="label"
+            :copied="justCopied"
+            @copy="copyToClipboard('viewer')"
+        />
+    </div>
 </template>
 <script setup lang="ts">
 import { useNuxtApp } from "nuxt/app";
@@ -51,7 +44,7 @@ import CodeViewerDialog from "~/components/skin/CodeViewerDialog.vue";
 const props = defineProps<{
     value: string,
     contentKey?: string,
-    location: 'append' | 'prepend',
+    label?: string,
     /** Language of the value. When set, an expand button opens it in a highlighted viewer. */
     lang?: CodeLang
 }>();
@@ -61,9 +54,6 @@ const {t: $t} = useI18n();
 
 const justCopied = ref(false);
 const viewerOpen = ref(false);
-const tooltipText = computed(() => {
-    return justCopied.value ? $t('Copied!') : $t('Copy to Clipboard');
-});
 
 async function copyToClipboard(element: 'textarea' | 'viewer') {
     try {
@@ -92,3 +82,11 @@ async function copyToClipboard(element: 'textarea' | 'viewer') {
     }
 }
 </script>
+<style scoped>
+.example-textarea :deep(textarea) {
+    font-family: "Roboto Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    min-height: var(--example-min-height, 0);
+}
+</style>

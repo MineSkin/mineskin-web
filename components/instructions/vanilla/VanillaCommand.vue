@@ -1,7 +1,7 @@
 <template>
     <div class="instructions-text-container">
         <copy-text-area
-            location="prepend"
+            :label="label"
             :content-key="'instructions_vanilla_'+version"
             lang="command"
             :value="getText()"
@@ -25,7 +25,6 @@ import VanillaFormat12 from "./VanillaFormat12.vue";
 import VanillaFormat13 from "./VanillaFormat13.vue";
 import VanillaFormat16 from "./VanillaFormat16.vue";
 import CopyTextArea from "~/components/skin/CopyTextArea.vue";
-import CopyTextField from "~/components/skin/CopyTextField.vue";
 import VanillaFormat21 from "~/components/instructions/vanilla/VanillaFormat21.vue";
 import VanillaFormat215 from "~/components/instructions/vanilla/VanillaFormat215.vue";
 import VanillaFormatMannequin from "./VanillaFormatMannequin.vue";
@@ -34,6 +33,7 @@ import VanillaFormatWear from "./VanillaFormatWear.vue";
 
 const props = defineProps<{
     skin: SkinInfo2;
+    label: string;
     version: 12 | 13 | 16 | 21 | 215 | 'mannequin' | 'block' | 'wear';
 }>();
 const format = computed(() => {

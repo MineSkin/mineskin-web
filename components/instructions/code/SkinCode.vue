@@ -1,7 +1,7 @@
 <template>
     <div class="instructions-text-container">
         <copy-text-area
-            location="prepend"
+            :label="label"
             :content-key="'instructions_code_'+type"
             lang="java"
             :value="getText()"
@@ -28,10 +28,10 @@ import CodeFormatMojangModern from "./CodeFormatMojangModern.vue";
 import CodeFormatPropertyJson from "./CodeFormatPropertyJson.vue";
 import { computed } from "vue";
 import CopyTextArea from "~/components/skin/CopyTextArea.vue";
-import CopyTextField from "~/components/skin/CopyTextField.vue";
 
 const props = defineProps<{
     skin: SkinInfo2;
+    label: string;
     type: 'paper' | 'spigot' | 'mojang' | 'mojang_modern' | 'json'
 }>();
 const format = computed(() => {

@@ -1,22 +1,24 @@
 <template>
-    <div class="d-flex flex-row">
+    <div class="d-flex" :class="smAndDown ? 'flex-column' : 'flex-row'">
         <v-tabs
             v-model="type"
             color="primary"
-            direction="vertical"
-            class="mr-2"
+            :direction="direction"
+            :show-arrows="smAndDown"
+            :density="smAndDown ? 'default' : 'compact'"
+            :class="smAndDown ? 'mb-2' : 'mr-2'"
+            :style="smAndDown ? undefined : {'--v-tabs-height': '36px'}"
         >
-            <v-tab text="Paper" value="paper"></v-tab>
-            <v-tab text="Spigot" value="spigot"></v-tab>
-            <v-tab text="Mojang 1.21.9+" value="mojang_modern"></v-tab>
-            <v-tab text="Mojang 1.21.8-" value="mojang"></v-tab>
-            <v-tab text="JSON" value="json"></v-tab>
+            <v-tab v-for="tab in tabs" :key="tab.value" :value="tab.value">
+                {{ tab.label }}
+                <span v-if="'suffix' in tab" class="text-caption text-medium-emphasis ml-1 text-none">{{ tab.suffix }}</span>
+            </v-tab>
         </v-tabs>
 
-        <v-tabs-window v-model="type" direction="vertical"  class="w-100" >
-            <v-tabs-window-item v-for="t in types" :key="t" :value="t">
+        <v-tabs-window v-model="type" :direction="direction"  class="w-100" >
+            <v-tabs-window-item v-for="tab in tabs" :key="tab.value" :value="tab.value">
                 <div>
-                    <SkinCode :skin="skin" :type="type"/>
+                    <SkinCode :skin="skin" :type="tab.value" :label="'suffix' in tab ? tab.label + ' ' + tab.suffix : tab.label"/>
                 </div>
             </v-tabs-window-item>
         </v-tabs-window>
@@ -26,9 +28,18 @@
 import type { SkinInfo2 } from "@mineskin/types";
 import SkinCode from "./code/SkinCode.vue";
 import { ref } from "vue";
+const {smAndDown} = useDisplay();
+const direction = computed(() => smAndDown.value ? 'horizontal' : 'vertical');
+
 const props = defineProps<{
     skin: SkinInfo2;
 }>();
-const types = ['paper', 'spigot', 'mojang_modern', 'mojang', 'json'] as const;
-const type = ref<typeof types[number]>('paper');
+const tabs = [
+    {value: 'paper', label: 'Paper'},
+    {value: 'spigot', label: 'Spigot'},
+    {value: 'mojang_modern', label: 'Mojang', suffix: '1.21.9+'},
+    {value: 'mojang', label: 'Mojang', suffix: '1.21.8-'},
+    {value: 'json', label: 'JSON'},
+] as const;
+const type = ref<typeof tabs[number]['value']>('paper');
 </script>

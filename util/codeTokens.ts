@@ -156,7 +156,7 @@ export function tokenize(text: string, lang: CodeLang): CodeToken[] {
             } else if (lang === 'java') {
                 if (JAVA_KEYWORDS.has(value)) {
                     type = 'keyword';
-                } else if (/^[A-Z]/.test(value)) {
+                } else if (/^[A-Z]/.test(value) && !/^[A-Z][A-Z0-9_]+$/.test(value)) {
                     type = 'type';
                 }
             } else if (lang === 'json' && (value === 'true' || value === 'false' || value === 'null')) {
