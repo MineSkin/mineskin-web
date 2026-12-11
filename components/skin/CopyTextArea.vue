@@ -9,7 +9,9 @@
             hide-details
             readonly
         />
-        <div class="d-flex justify-end ga-2 mt-2">
+        <div class="d-flex flex-wrap align-center ga-2 mt-2">
+            <slot name="actions"/>
+            <div class="d-flex ga-2 ms-auto">
             <v-btn
                 v-if="lang"
                 prepend-icon="mdi-arrow-expand"
@@ -24,6 +26,7 @@
                 size="small"
                 @click="copyToClipboard('textarea')"
             >{{ justCopied ? $t('Copied!') : $t('Copy') }}</v-btn>
+            </div>
         </div>
         <CodeViewerDialog
             v-if="lang"

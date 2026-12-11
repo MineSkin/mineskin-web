@@ -22,12 +22,26 @@
                     :skin="skin"
                     :version="giveVersion"
                     :label="$t('Vanilla') + ' · ' + $t('Give') + ' ' + giveVersionLabel"
-                />
-                <v-chip-group v-model="giveVersion" mandatory selected-class="text-primary" variant="outlined" column>
-                    <v-chip v-for="version in giveVersions" :key="version.value" :value="version.value" size="small">
-                        {{ version.label }}
-                    </v-chip>
-                </v-chip-group>
+                >
+                    <template #actions>
+                        <v-menu>
+                            <template v-slot:activator="{ props }">
+                                <v-btn v-bind="props" variant="outlined" size="small" append-icon="mdi-menu-down" class="text-none">
+                                    {{ giveVersionLabel }}
+                                </v-btn>
+                            </template>
+                            <v-list density="compact" :selected="[giveVersion]" @update:selected="giveVersion = $event[0]" mandatory>
+                                <v-list-item
+                                    v-for="version in giveVersions"
+                                    :key="version.value"
+                                    :value="version.value"
+                                    :title="version.label"
+                                    color="primary"
+                                />
+                            </v-list>
+                        </v-menu>
+                    </template>
+                </VanillaCommand>
             </v-tabs-window-item>
             <v-tabs-window-item v-for="tab in extraTabs" :key="tab.value" :value="tab.value">
                 <div>
