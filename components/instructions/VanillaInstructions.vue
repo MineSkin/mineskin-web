@@ -1,7 +1,7 @@
 <template>
     <div class="d-flex" :class="smAndDown ? 'flex-column' : 'flex-row'">
         <v-tabs
-            v-model="version"
+            v-model="selectedTab"
             color="primary"
             :direction="direction"
             :show-arrows="smAndDown"
@@ -9,18 +9,27 @@
             :class="smAndDown ? 'mb-2' : 'mr-2'"
             :style="smAndDown ? undefined : {'--v-tabs-height': '36px'}"
         >
-            <template v-for="(tab, index) in tabs" :key="tab.value">
-                <v-divider v-if="!smAndDown && index === giveTabs.length"/>
-                <v-tab :value="tab.value">
-                    {{ $t(tab.label) }}
-                    <span class="text-caption text-medium-emphasis ml-1 text-none">{{ tab.suffix }}</span>
-                </v-tab>
-            </template>
+            <v-tab v-for="tab in tabs" :key="tab.value" :value="tab.value">
+                {{ $t(tab.label) }}
+                <span v-if="'suffix' in tab" class="text-caption text-medium-emphasis ml-1 text-none">{{ tab.suffix }}</span>
+            </v-tab>
         </v-tabs>
 
-        <v-tabs-window v-model="version"  :direction="direction" class="w-100"
-                       :style="smAndDown ? undefined : {'--example-min-height': '253px'}">
-            <v-tabs-window-item v-for="tab in tabs" :key="tab.value" :value="tab.value">
+        <v-tabs-window v-model="selectedTab" :direction="direction" class="w-100">
+            <v-tabs-window-item value="give">
+                <v-chip-group v-model="giveVersion" mandatory selected-class="text-primary" variant="outlined" column>
+                    <v-chip v-for="version in giveVersions" :key="version.value" :value="version.value" size="small">
+                        {{ version.label }}
+                    </v-chip>
+                </v-chip-group>
+                <VanillaCommand
+                    :key="giveVersion"
+                    :skin="skin"
+                    :version="giveVersion"
+                    :label="$t('Vanilla') + ' · ' + $t('Give') + ' ' + giveVersionLabel"
+                />
+            </v-tabs-window-item>
+            <v-tabs-window-item v-for="tab in extraTabs" :key="tab.value" :value="tab.value">
                 <div>
                     <VanillaCommand
                         :skin="skin"
@@ -42,18 +51,21 @@ const direction = computed(() => smAndDown.value ? 'horizontal' : 'vertical');
 const props = defineProps<{
     skin: SkinInfo2;
 }>();
-const giveTabs = [
-    {value: 215, label: 'Give', suffix: '1.21.5+'},
-    {value: 21, label: 'Give', suffix: '1.21'},
-    {value: 16, label: 'Give', suffix: '1.16'},
-    {value: 13, label: 'Give', suffix: '1.13'},
-    {value: 12, label: 'Give', suffix: '1.12'},
+const giveVersions = [
+    {value: 215, label: '1.21.5+'},
+    {value: 21, label: '1.21'},
+    {value: 16, label: '1.16'},
+    {value: 13, label: '1.13'},
+    {value: 12, label: '1.12'},
 ] as const;
+const giveVersion = ref<typeof giveVersions[number]['value']>(215);
+const giveVersionLabel = computed(() => giveVersions.find(version => version.value === giveVersion.value)!.label);
+
 const extraTabs = [
     {value: 'mannequin', label: 'Mannequin', suffix: '1.21.9+'},
     {value: 'block', label: 'Head block', suffix: '1.20.5+'},
     {value: 'wear', label: 'Wear head', suffix: '1.20.5+'},
 ] as const;
-const tabs = [...giveTabs, ...extraTabs];
-const version = ref<typeof tabs[number]['value']>(215);
+const tabs = [{value: 'give', label: 'Give'}, ...extraTabs] as const;
+const selectedTab = ref<typeof tabs[number]['value']>('give');
 </script>
