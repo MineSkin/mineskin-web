@@ -288,5 +288,8 @@
   "Owned by your linked account": "Owned by your linked account",
   "Not available": "Not available",
   "Requires Plus Subscription": "Requires Plus Subscription",
-  "n_skins_not_submitted": "Stopped after an error. 1 skin was not submitted | Stopped after an error. {n} skins were not submitted"
+  "n_skins_not_submitted": "Stopped after an error. 1 skin was not submitted | Stopped after an error. {n} skins were not submitted",
+  "Show Local Skins": "Show Local Skins",
+  "Hide Local Skins": "Hide Local Skins",
+  "You can also paste images or image URLs from your clipboard": "You can also paste images or image URLs from your clipboard"
 }

@@ -15,8 +15,8 @@
                 >
                     {{ $t("Select") }}
                 </v-btn>
-                <v-btn v-if="legacySkins || mySkins" @click="showLocal=!showLocal" color="secondary" class="mx-2">
-                    {{ $t("Toggle Local Skins") }}
+                <v-btn v-if="hasLocalSkins" @click="showLocal=!showLocal" color="secondary" class="mx-2">
+                    {{ showLocal ? $t("Hide Local Skins") : $t("Show Local Skins") }}
                 </v-btn>
                 <v-btn v-if="authStore.authed" :to="localePath('/export')" color="primary" class="mx-2">{{ $t("Export Skins") }}
                 </v-btn>
@@ -171,7 +171,7 @@
             </template>
         </v-infinite-scroll>
         <skin-load-error v-if="authStore.authed && !showLocal && loadFailed" :loading="retrying" @retry="retry"/>
-        <v-row v-if="showLocal && (legacySkins || mySkins)" class="mt-4">
+        <v-row v-if="showLocal && hasLocalSkins" class="mt-4">
             <v-divider class="my-2"/>
             <v-col cols="12" md="6" v-if="legacySkins && legacySkins.length > 0">
                 <h3>Legacy Skins</h3>
@@ -236,6 +236,8 @@ const authStore = useAuthStore();
 
 const skinStore = useSkinStore();
 const {mySkins, legacySkins} = storeToRefs(skinStore);
+// both lists default to [], so check their length rather than the arrays
+const hasLocalSkins = computed(() => (legacySkins.value?.length || 0) + (mySkins.value?.length || 0) > 0);
 
 const showLocal = ref(false);
 const collectionsRes = ref<CollectionListResponse>();
