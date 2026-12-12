@@ -725,8 +725,12 @@ function onEnterContinue() {
     generate();
 }
 
-// Called when the API rejected a submission (the API client already toasted the reason).
-// Continuing would just fire the same failing request for every remaining entry, so the loops stop here.
+// Rejections that apply to the whole batch: rate, concurrency and queue limits (429), missing sign-in (401) and
+// missing grants (403). Every remaining entry would fail the same way. Other rejections, such as a 400 for an image
+// with the wrong dimensions, only concern that one entry, so the batch goes on.
+const BATCH_STOPPING_STATUSES = [401, 403, 429];
+
+// Called when the batch stops after such a rejection (the API client already toasted the reason).
 function notifyBatchAborted(total: number, index: number) {
     const remaining = total - index + 1;
     if (total > 1) {
@@ -737,7 +741,7 @@ function notifyBatchAborted(total: number, index: number) {
     }
 }
 
-/** @returns false if the API rejected the request */
+/** @returns false if the API rejected the request in a way that stops the whole batch */
 async function handleQueueResponse(response: GenerateJobResponse, source: JobSource, index: number): Promise<boolean> {
     if (response?.success) {
         if ('job' in response) {
@@ -773,7 +777,7 @@ async function handleQueueResponse(response: GenerateJobResponse, source: JobSou
         }
         return true;
     }
-    return false;
+    return !BATCH_STOPPING_STATUSES.includes(response?.httpStatus ?? 0);
 }
 
 async function generate() {

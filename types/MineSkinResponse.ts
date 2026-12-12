@@ -10,5 +10,7 @@ export type MineSkinResponse<K extends string, T> = {
     messages: CodeAndMessage[];
     links: {
         [key: string]: string;
-    }
+    };
+    // HTTP status of the response; set by the web client, not part of the API body
+    httpStatus?: number;
 };

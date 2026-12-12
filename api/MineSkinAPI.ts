@@ -597,6 +597,9 @@ export class MineSkinAPI {
             }
         }
 
+        if (json) {
+            json.httpStatus = res.status;
+        }
         return json as T;
     }
 
