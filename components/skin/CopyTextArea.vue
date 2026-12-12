@@ -14,10 +14,10 @@
             <div class="d-flex ga-2 ms-auto">
             <v-btn
                 v-if="lang"
+                ref="expandButton"
                 prepend-icon="mdi-arrow-expand"
                 variant="text"
                 size="small"
-                @click="viewerOpen = true"
             >{{ $t('Expand') }}</v-btn>
             <v-btn
                 prepend-icon="mdi-content-copy"
@@ -31,6 +31,7 @@
         <CodeViewerDialog
             v-if="lang"
             v-model="viewerOpen"
+            :activator="expandButton"
             :value="value"
             :lang="lang"
             :label="label"
@@ -58,6 +59,8 @@ const {t: $t} = useI18n();
 
 const justCopied = ref(false);
 const viewerOpen = ref(false);
+// The dialog opens from this button and returns focus to it when closed.
+const expandButton = ref();
 
 async function copyToClipboard(element: 'textarea' | 'viewer') {
     try {

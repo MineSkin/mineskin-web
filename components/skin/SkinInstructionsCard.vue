@@ -25,7 +25,7 @@ pre.instructions {
                         <v-divider class="mt-2"/>
                         <div class="pt-2">
                             <v-icon icon="mdi-information-outline" color="secondary"/>
-                            {{ $t("Run these commands in chat or in a command block") }}
+                            {{ $t("Run these commands in a command block") }}
                         </div>
                     </div>
                 </v-tabs-window-item>
