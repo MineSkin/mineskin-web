@@ -1,15 +1,15 @@
 <template>
     <div>
         <div v-if="showMinute" class="font-weight-light">
-            <span>You can generate <b>{{ minuteRemaining }}</b> more skins this minute</span>
+            <span>{{ $t('rate_limit_minute', {n: minuteRemaining}, minuteRemaining) }}</span>
             <span v-if="minuteReset">
-            (resets in {{ minuteReset }})
+            ({{ $t('resets in {time}', {time: minuteReset}) }})
             </span>
         </div>
         <div v-if="showHour" class="font-weight-light">
-            <span>{{ showMinute ? 'and' : 'You can generate' }} <b>{{ hourRemaining }}</b> more skins this hour</span>
+            <span>{{ $t('rate_limit_hour', {n: hourRemaining}, hourRemaining) }}</span>
             <span v-if="hourReset">
-            (resets in {{ hourReset }})
+            ({{ $t('resets in {time}', {time: hourReset}) }})
             </span>
         </div>
         <div v-if="(showMinute||showHour)&&(minuteRemaining<5||(hourLimit!==0 && hourRemaining<30))">
@@ -18,9 +18,9 @@
                 target="_blank"
                 class="upgrade-text-gradient"
             >
-                ✨ Upgrade
+                {{ $t("✨ Upgrade") }}
             </action-link>
-            for higher limits and faster generation!
+            {{ $t("for higher limits and faster generation!") }}
         </div>
     </div>
 </template>
@@ -33,6 +33,7 @@ import ActionLink from "~/components/ActionLink.vue";
 const authStore = useAuthStore();
 const queueStore = useQueueStore();
 const settingsStore = useSettingsStore();
+const {t: $t} = useI18n();
 
 const hourLimit = computed(() => {
     if (queueStore.rateLimitHour.limit === 0) {
@@ -117,10 +118,11 @@ useIntervalFn(() => {
     const minuteDiff = Math.floor(secondDiff / 60);
     const secondRemain = secondDiff % 60;
     if (minuteDiff > 0) {
-        hourReset.value = `${ minuteDiff } minutes`;
+        hourReset.value = $t('n_minutes', minuteDiff);
     } else {
-        hourReset.value = `${ secondRemain }s`;
+        // this only refreshes every few seconds, so don't pretend to count single seconds
+        hourReset.value = $t('less than a minute');
     }
     showHour.value = true;
-}, 30000, {immediateCallback: true});
+}, 5000, {immediateCallback: true});
 </script>

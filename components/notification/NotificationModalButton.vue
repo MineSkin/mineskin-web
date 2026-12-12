@@ -22,10 +22,17 @@
             <v-card
                 min-width="350"
                 prepend-icon="mdi-bell"
-                title="Notifications"
+                :title="$t('Notifications')"
             >
                 <template v-slot:text>
                     <NotificationList/>
+                </template>
+                <template v-slot:actions>
+                    <v-btn
+                        class="ms-auto"
+                        :text="$t('Close')"
+                        @click="dialog = false"
+                    ></v-btn>
                 </template>
             </v-card>
         </v-dialog>

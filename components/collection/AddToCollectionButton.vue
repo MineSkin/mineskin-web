@@ -15,7 +15,21 @@
                 </template>
             </v-tooltip>
         </template>
-        <v-list v-if="collectionsRes?.success && !loading" density="compact">
+        <v-list v-if="loading" density="compact">
+            <v-list-item :title="$t('Loading collections...')" disabled>
+                <template v-slot:prepend>
+                    <v-progress-circular indeterminate size="16" width="2" class="mr-2"/>
+                </template>
+            </v-list-item>
+        </v-list>
+        <v-list v-else-if="!collectionsRes?.success" density="compact">
+            <v-list-item
+                :title="$t('Failed to load collections. Click to try again.')"
+                prepend-icon="mdi-refresh"
+                @click.stop="loadCollections"
+            />
+        </v-list>
+        <v-list v-else density="compact">
             <v-list-item
                 v-for="collection in collectionsRes.collections"
                 :key="collection.uuid"
@@ -49,15 +63,24 @@ const loading = ref(false);
 const adding = ref(false);
 const collectionsRes = ref<CollectionListResponse>();
 
-watch(menu, async (value) => {
-    if (!value || !authStore.authed || !$flags.hasFeature('web.collections')) return;
+watch(menu, (value) => {
+    if (!value) return;
+    loadCollections();
+});
+
+async function loadCollections() {
+    if (loading.value || !authStore.authed || !$flags.hasFeature('web.collections')) return;
     loading.value = true;
     try {
         collectionsRes.value = await $mineskin.me.collections();
+    } catch (e) {
+        // the menu shows a retry entry when there is no successful response
+        console.error('Failed to load collections', e);
+        collectionsRes.value = undefined;
     } finally {
         loading.value = false;
     }
-});
+}
 
 async function add(collection: ListedCollection) {
     if (adding.value || !authStore.authed || !$flags.hasFeature('web.collections')) return;
@@ -72,6 +95,12 @@ async function add(collection: ListedCollection) {
                 actionLink: '/collections/' + collection.uuid
             });
         }
+    } catch (e) {
+        console.error('Failed to add skin to collection', e);
+        $notify({
+            text: $t('Failed to add to {name}. Please try again.', {name: collection.name}),
+            color: 'error'
+        });
     } finally {
         adding.value = false;
     }
