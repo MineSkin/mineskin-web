@@ -247,7 +247,7 @@
                             <ClientOnly>
                                 <v-expand-transition v-if="isHydrated">
                                     <div v-show="generating">
-                                        <v-alert variant="tonal" icon="mdi-loading mdi-spin">
+                                        <v-alert variant="tonal" icon="mdi-loading mdi-spin" role="status">
                                             <template #title>
                                                 <div>
                                                     {{ imageCount > 1 ? $t("Generating your skins...") : $t("Generating your skin...") }}
@@ -725,8 +725,25 @@ function onEnterContinue() {
     generate();
 }
 
-async function handleQueueResponse(response: GenerateJobResponse, source: JobSource, index: number) {
-    if (response.success) {
+// Rejections that apply to the whole batch: rate, concurrency and queue limits (429), missing sign-in (401) and
+// missing grants (403). Every remaining entry would fail the same way. Other rejections, such as a 400 for an image
+// with the wrong dimensions, only concern that one entry, so the batch goes on.
+const BATCH_STOPPING_STATUSES = [401, 403, 429];
+
+// Called when the batch stops after such a rejection (the API client already toasted the reason).
+function notifyBatchAborted(total: number, index: number) {
+    const remaining = total - index + 1;
+    if (total > 1) {
+        $notify({
+            text: $t('n_skins_not_submitted', remaining),
+            color: 'warning'
+        });
+    }
+}
+
+/** @returns false if the API rejected the request in a way that stops the whole batch */
+async function handleQueueResponse(response: GenerateJobResponse, source: JobSource, index: number): Promise<boolean> {
+    if (response?.success) {
         if ('job' in response) {
             const wrapped: WrappedJob = {
                 source: source,
@@ -758,7 +775,9 @@ async function handleQueueResponse(response: GenerateJobResponse, source: JobSou
                 Object.assign(queueStore.rateLimitHour, limitInfo.hour);
             }
         }
+        return true;
     }
+    return !BATCH_STOPPING_STATUSES.includes(response?.httpStatus ?? 0);
 }
 
 async function generate() {
@@ -837,11 +856,14 @@ async function submitGenerateJobs(baseOptions: GenerateOptions) {
                     name: file.name
                 };
                 //responses.push([await $mineskin.queue.upload(await fileFromJson(file), options), source]);
-                await handleQueueResponse(
+                if (!await handleQueueResponse(
                     await $mineskin.queue.upload(await fileFromJson(file), options),
                     source,
                     index
-                )
+                )) {
+                    notifyBatchAborted(uploadFiles.value.length, index);
+                    break;
+                }
             }
             break;
         }
@@ -850,7 +872,8 @@ async function submitGenerateJobs(baseOptions: GenerateOptions) {
                 urls.value = [urls.value[0]];
             }
             let index = 0;
-            for (const url of urls.value.filter(u => u.length > 0)) {
+            const urlList = urls.value.filter(u => u.length > 0);
+            for (const url of urlList) {
                 let options = {...baseOptions};
                 options.name = processNameVariables(name.value, generateType.value, index++, url, null, null);
                 await sleep(100);
@@ -861,11 +884,14 @@ async function submitGenerateJobs(baseOptions: GenerateOptions) {
                     name: url
                 }
                 // responses.push([await $mineskin.queue.url(url, options), source])
-                await handleQueueResponse(
+                if (!await handleQueueResponse(
                     await $mineskin.queue.url(url, options),
                     source,
                     index
-                )
+                )) {
+                    notifyBatchAborted(urlList.length, index);
+                    break;
+                }
             }
             break;
         }
@@ -908,11 +934,14 @@ async function submitGenerateJobs(baseOptions: GenerateOptions) {
                     name: user
                 }
                 //responses.push([await $mineskin.queue.user(uuid, options), source])
-                await handleQueueResponse(
+                if (!await handleQueueResponse(
                     await $mineskin.queue.user(uuid, options),
                     source,
                     index
-                )
+                )) {
+                    notifyBatchAborted(validated.length, index);
+                    break;
+                }
             }
             break;
         }
