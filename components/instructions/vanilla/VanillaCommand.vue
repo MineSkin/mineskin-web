@@ -4,6 +4,7 @@
             :label="label"
             :content-key="'instructions_vanilla_'+version"
             lang="command"
+            :hint="$t('Too long for chat. Paste it into a command block.')"
             :value="getText()"
             readonly width="100%">
             <template #actions><slot name="actions"/></template>
@@ -15,8 +16,7 @@
             <template v-slot:uuidString>{{ addUuidDashes(skin.uuid) }}</template>
             <template v-slot:uuidArray>{{ formatInt32UUID(getInt32ForUUID(skin.uuid)) }}</template>
             <template v-slot:skinName>{{ skinName(skin) }}</template>
-            <template v-slot:skinShortId>{{ skin.uuid.substring(0, 8) }}</template>
-            <template v-slot:skinDate>{{ new Date(skin.generator.timestamp).toUTCString() }}</template>
+            <template v-slot:skinDate>{{ new Date(skin.generator.timestamp).toISOString().substring(0, 10) }}</template>
         </component>
     </div>
 </template>
@@ -32,11 +32,12 @@ import VanillaFormat215 from "~/components/instructions/vanilla/VanillaFormat215
 import VanillaFormatMannequin from "./VanillaFormatMannequin.vue";
 import VanillaFormatHeadBlock from "./VanillaFormatHeadBlock.vue";
 import VanillaFormatWear from "./VanillaFormatWear.vue";
+import VanillaFormatWear21 from "./VanillaFormatWear21.vue";
 
 const props = defineProps<{
     skin: SkinInfo2;
     label: string;
-    version: 12 | 13 | 16 | 21 | 215 | 'mannequin' | 'block' | 'wear';
+    version: 12 | 13 | 16 | 21 | 215 | 'mannequin' | 'block' | 'wear' | 'wear21';
 }>();
 const format = computed(() => {
     switch (props.version) {
@@ -56,6 +57,8 @@ const format = computed(() => {
             return VanillaFormatHeadBlock;
         case 'wear':
             return VanillaFormatWear;
+        case 'wear21':
+            return VanillaFormatWear21;
     }
 });
 

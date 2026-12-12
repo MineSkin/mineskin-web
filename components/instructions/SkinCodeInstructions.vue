@@ -22,22 +22,7 @@
                     :label="$t('Code') + ' · Mojang ' + mojangVersionLabel"
                 >
                     <template #actions>
-                        <v-menu>
-                            <template v-slot:activator="{ props }">
-                                <v-btn v-bind="props" variant="outlined" size="small" append-icon="mdi-menu-down" class="text-none">
-                                    {{ mojangVersionLabel }}
-                                </v-btn>
-                            </template>
-                            <v-list density="compact" :selected="[mojangType]" @update:selected="mojangType = $event[0]" mandatory>
-                                <v-list-item
-                                    v-for="version in mojangVersions"
-                                    :key="version.value"
-                                    :value="version.value"
-                                    :title="version.label"
-                                    color="primary"
-                                />
-                            </v-list>
-                        </v-menu>
+                        <VersionMenu v-model="mojangType" :versions="mojangVersions"/>
                     </template>
                 </SkinCode>
                 <SkinCode
@@ -53,6 +38,7 @@
 <script setup lang="ts">
 import type { SkinInfo2 } from "@mineskin/types";
 import SkinCode from "./code/SkinCode.vue";
+import VersionMenu from "./VersionMenu.vue";
 import { ref } from "vue";
 const {smAndDown} = useDisplay();
 const direction = computed(() => smAndDown.value ? 'horizontal' : 'vertical');

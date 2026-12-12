@@ -117,9 +117,13 @@ pre.code-viewer--fullscreen {
                     :class="'tok-' + token.type"
                 >{{ token.text }}</span></template></pre>
             </v-card-text>
-            <v-card-actions class="px-6 pb-4">
+            <v-card-actions class="px-6 pb-4 ga-4">
+                <div v-if="hint" class="d-flex align-center ga-2 text-body-2 text-medium-emphasis">
+                    <v-icon icon="mdi-information-outline" color="secondary" size="small"/>
+                    {{ hint }}
+                </div>
                 <v-btn
-                    class="ml-auto"
+                    class="ml-auto flex-shrink-0"
                     prepend-icon="mdi-content-copy"
                     variant="tonal"
                     color="primary"
@@ -137,6 +141,7 @@ const props = defineProps<{
     value: string;
     lang: CodeLang;
     label?: string;
+    hint?: string;
     copied?: boolean;
 }>();
 const emit = defineEmits<{

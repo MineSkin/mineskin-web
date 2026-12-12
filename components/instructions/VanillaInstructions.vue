@@ -24,22 +24,7 @@
                     :label="$t('Vanilla') + ' · ' + $t('Give') + ' ' + giveVersionLabel"
                 >
                     <template #actions>
-                        <v-menu>
-                            <template v-slot:activator="{ props }">
-                                <v-btn v-bind="props" variant="outlined" size="small" append-icon="mdi-menu-down" class="text-none">
-                                    {{ giveVersionLabel }}
-                                </v-btn>
-                            </template>
-                            <v-list density="compact" :selected="[giveVersion]" @update:selected="giveVersion = $event[0]" mandatory>
-                                <v-list-item
-                                    v-for="version in giveVersions"
-                                    :key="version.value"
-                                    :value="version.value"
-                                    :title="version.label"
-                                    color="primary"
-                                />
-                            </v-list>
-                        </v-menu>
+                        <VersionMenu v-model="giveVersion" :versions="giveVersions"/>
                     </template>
                 </VanillaCommand>
             </v-tabs-window-item>
@@ -52,6 +37,18 @@
                     />
                 </div>
             </v-tabs-window-item>
+            <v-tabs-window-item value="wear">
+                <VanillaCommand
+                    :key="wearVersion"
+                    :skin="skin"
+                    :version="wearVersion"
+                    :label="$t('Vanilla') + ' · ' + $t('Wear head') + ' ' + wearVersionLabel"
+                >
+                    <template #actions>
+                        <VersionMenu v-model="wearVersion" :versions="wearVersions"/>
+                    </template>
+                </VanillaCommand>
+            </v-tabs-window-item>
         </v-tabs-window>
     </div>
 </template>
@@ -59,6 +56,7 @@
 import type { SkinInfo2 } from "@mineskin/types";
 import { ref } from "vue";
 import VanillaCommand from "./vanilla/VanillaCommand.vue";
+import VersionMenu from "./VersionMenu.vue";
 const {smAndDown} = useDisplay();
 const direction = computed(() => smAndDown.value ? 'horizontal' : 'vertical');
 
@@ -78,8 +76,16 @@ const giveVersionLabel = computed(() => giveVersions.find(version => version.val
 const extraTabs = [
     {value: 'mannequin', label: 'Mannequin', suffix: '1.21.9+'},
     {value: 'block', label: 'Head block', suffix: '1.20.5+'},
-    {value: 'wear', label: 'Wear head', suffix: '1.20.5+'},
 ] as const;
-const tabs = [{value: 'give', label: 'Give'}, ...extraTabs] as const;
+
+// Wear head equips the same named item as Give, and item text syntax changed in 1.21.5.
+const wearVersions = [
+    {value: 'wear', label: '1.21.5+'},
+    {value: 'wear21', label: '1.20.5'},
+] as const;
+const wearVersion = ref<typeof wearVersions[number]['value']>('wear');
+const wearVersionLabel = computed(() => wearVersions.find(version => version.value === wearVersion.value)!.label);
+
+const tabs = [{value: 'give', label: 'Give'}, ...extraTabs, {value: 'wear', label: 'Wear head'}] as const;
 const selectedTab = ref<typeof tabs[number]['value']>('give');
 </script>

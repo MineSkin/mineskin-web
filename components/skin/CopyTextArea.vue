@@ -35,6 +35,7 @@
             :value="value"
             :lang="lang"
             :label="label"
+            :hint="hint"
             :copied="justCopied"
             @copy="copyToClipboard('viewer')"
         />
@@ -51,7 +52,9 @@ const props = withDefaults(defineProps<{
     label?: string,
     rows?: number,
     /** Language of the value. When set, an expand button opens it in a highlighted viewer. */
-    lang?: CodeLang
+    lang?: CodeLang,
+    /** Short note shown next to the viewer's copy button, e.g. where to paste the example. */
+    hint?: string
 }>(), {rows: 8});
 
 const {$gtag, $notify} = useNuxtApp();
