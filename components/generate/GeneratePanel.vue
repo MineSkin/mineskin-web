@@ -293,7 +293,7 @@ import { processNameVariables, sleep } from "~/util/misc";
 import { useSettingsStore } from "~/stores/settings";
 import { storeToRefs } from "pinia";
 import { useGenerateStore } from "~/stores/generate";
-import { fileFromJson, fileToJson } from "~/util/file";
+import { type FileJson, fileFromJson, fileToJson, imageDimensions } from "~/util/file";
 import type { JobSource, WrappedJob } from "~/types/WrappedJob";
 import type { CapeListResponse, KnownCape, UserCape, UserCapeListResponse } from "~/types/CapeListResponse";
 import type { GenerateOptions } from "~/types/GenerateOptions";
@@ -519,7 +519,7 @@ function collectUploadedFiles(files: File[]) {
         }
         if (f.size > 20000) {
             $notify({
-                text: $t('File is too large. Maximum size is 20KB, but got {size}KB', {size: (f.size / 1024).toFixed(2)}),
+                text: $t('File is too large. Maximum size is 20KB, but got {size}KB', {size: (f.size / 1000).toFixed(1)}),
                 color: 'warning'
             });
             return false;
@@ -535,7 +535,33 @@ function collectUploadedFiles(files: File[]) {
     }
     // every rejected file already got its own warning above
     if (filtered.length <= 0) return;
-    Promise.all(filtered.map(f => fileToJson(f))).then(mapped => {
+    Promise.all(filtered.map(f => fileToJson(f))).then(async read => {
+        // the API only accepts 64x64 and 64x32 skins; say so right away
+        // instead of letting the job fail after it was submitted
+        const mapped: FileJson[] = [];
+        for (const m of read) {
+            const dimensions = await imageDimensions(m.data);
+            if (!dimensions) {
+                $notify({
+                    text: $t('{name} is not a valid PNG image', {name: m.name}),
+                    color: 'warning'
+                });
+                continue;
+            }
+            if (dimensions.width !== 64 || (dimensions.height !== 64 && dimensions.height !== 32)) {
+                $notify({
+                    text: $t('{name} is {width}x{height}, but skin images must be 64x64 or 64x32 pixels', {
+                        name: m.name,
+                        width: dimensions.width,
+                        height: dimensions.height
+                    }),
+                    color: 'warning',
+                    timeout: 6000
+                });
+                continue;
+            }
+            mapped.push(m);
+        }
         // skip files that are already in the list (same name and size), e.g. when dropped twice
         const fresh = mapped.filter(m => !uploadFiles.value.some(u => u.name === m.name && u.size === m.size));
         if (fresh.length < mapped.length) {
@@ -545,6 +571,12 @@ function collectUploadedFiles(files: File[]) {
             });
         }
         uploadFiles.value.push(...fresh);
+    }).catch(e => {
+        console.error('failed to read files', e);
+        $notify({
+            text: $t('Failed to read the selected files'),
+            color: 'error'
+        });
     });
 }
 

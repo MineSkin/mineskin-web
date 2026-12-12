@@ -20,7 +20,7 @@
                                     }}
                                 </span>
                                 </div>
-                                <div class="d-inline float-end text-end">since July 2016</div>
+                                <div class="d-inline float-end text-end">{{ $t("since July 2016") }}</div>
                             </v-list-item-subtitle>
                         </v-list-item>
                         <v-divider class="my-2"/>
@@ -40,7 +40,7 @@
                                 </span>
                                     <!--                                <span>{{ formatNumber(today.current.duplicate) }} duplicate</span>-->
                                 </div>
-                                <div class="d-inline float-end text-end">since 00:00UTC</div>
+                                <div class="d-inline float-end text-end">{{ $t("since 00:00 UTC") }}</div>
                             </v-list-item-subtitle>
                         </v-list-item>
                         <v-divider/>

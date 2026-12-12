@@ -2,7 +2,7 @@
     <div>
         <v-row justify="center" align="center" class="my-2"
                v-for="(item, index) in items"
-               :key="index"
+               :key="`${item.name}:${item.size}`"
         >
             <v-col>
                 <file-list-row
