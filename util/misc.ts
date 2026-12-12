@@ -21,8 +21,13 @@ export const processNameVariables = (original: string, generateType: GenerateTyp
         replaced = replaced.replace(/{file}/g, file.name.replace('.png', ''));
     }
     if (generateType === GenerateType.URL && url) {
-        const parsed = new URL(url);
-        const filename = parsed.pathname.split('/').pop();
+        // the URL may still be incomplete (e.g. while typing), leave {file} as is then
+        let filename: string | undefined;
+        try {
+            filename = new URL(url).pathname.split('/').pop();
+        } catch (e) {
+            filename = undefined;
+        }
         if (filename) {
             replaced = replaced.replace(/{file}/g, filename.replace('.png', ''));
         }
