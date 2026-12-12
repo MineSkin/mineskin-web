@@ -2,7 +2,9 @@
     <div>
         <copy-text-area
             :label="label"
-            :rows="2"
+            :rows="4"
+            lang="command"
+            :expandable="false"
             :content-key="'instructions_plugin_'+type"
             :value="getText()"
         />

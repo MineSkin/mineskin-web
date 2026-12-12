@@ -1,19 +1,29 @@
 <template>
     <div>
-        <v-textarea
-            :model-value="value"
+        <!-- Focusable so keyboard users can scroll long examples. -->
+        <HighlightedCode
+            v-if="lang"
+            class="example-code"
+            :style="{'--example-rows': rows}"
+            :value="value"
+            :lang="lang"
+            role="region"
+            tabindex="0"
             :aria-label="label"
-            class="example-textarea"
-            :rows="rows"
-            no-resize
-            hide-details
-            readonly
         />
+        <pre
+            v-else
+            class="example-code"
+            :style="{'--example-rows': rows}"
+            role="region"
+            tabindex="0"
+            :aria-label="label"
+        >{{ value }}</pre>
         <div class="d-flex flex-wrap align-center ga-2 mt-2">
             <slot name="actions"/>
             <div class="d-flex ga-2 ms-auto">
             <v-btn
-                v-if="lang"
+                v-if="lang && expandable"
                 ref="expandButton"
                 prepend-icon="mdi-arrow-expand"
                 variant="text"
@@ -29,7 +39,7 @@
             </div>
         </div>
         <CodeViewerDialog
-            v-if="lang"
+            v-if="lang && expandable"
             v-model="viewerOpen"
             :activator="expandButton"
             :value="value"
@@ -45,17 +55,20 @@
 import { useNuxtApp } from "nuxt/app";
 import type { CodeLang } from "~/util/codeTokens";
 import CodeViewerDialog from "~/components/skin/CodeViewerDialog.vue";
+import HighlightedCode from "~/components/skin/HighlightedCode.vue";
 
 const props = withDefaults(defineProps<{
     value: string,
     contentKey?: string,
     label?: string,
     rows?: number,
-    /** Language of the value. When set, an expand button opens it in a highlighted viewer. */
+    /** Language of the value, used for highlighting. */
     lang?: CodeLang,
+    /** Show an expand button that opens the value in a larger viewer. Needs lang. */
+    expandable?: boolean,
     /** Short note shown next to the viewer's copy button, e.g. where to paste the example. */
     hint?: string
-}>(), {rows: 8});
+}>(), {rows: 8, expandable: true});
 
 const {$gtag, $notify} = useNuxtApp();
 const {t: $t} = useI18n();
@@ -103,10 +116,17 @@ async function copyToClipboard(element: 'textarea' | 'viewer') {
 }
 </script>
 <style scoped>
-.example-textarea :deep(textarea) {
+.example-code {
+    margin: 0;
+    padding: 10px 12px;
+    border-radius: 4px;
+    background: rgba(0, 0, 0, 0.3);
     font-family: "Roboto Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     font-size: 0.8125rem;
     line-height: 1.5;
-    min-height: var(--example-min-height, 0);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    max-height: calc(var(--example-rows) * 1.5em + 20px);
+    overflow-y: auto;
 }
 </style>
