@@ -1,11 +1,15 @@
 <template>
     <div class="instructions-text-container">
         <copy-text-area
-            location="prepend"
+            :label="label"
             :content-key="'instructions_code_'+type"
+            lang="java"
             :value="getText()"
-            readonly width="100%"/>
-        <component :is="format" ref="formatted">
+            readonly width="100%">
+            <template #actions><slot name="actions"/></template>
+        </copy-text-area>
+        <!-- Keyed so a type switch remounts it and getText() re-reads the new text. -->
+        <component :is="format" :key="type" ref="formatted">
             <template v-slot:skinValue>{{ skin.texture.data.value }}</template>
             <template v-slot:skinSignature>{{ skin.texture.data.signature }}</template>
             <template v-slot:uuidString>{{ addUuidDashes(skin.uuid) }}</template>
@@ -21,13 +25,15 @@ import type { SkinInfo2 } from "@mineskin/types";
 import { addUuidDashes, skinName } from "../../../util/skin";
 import CodeFormatPaper from "./CodeFormatPaper.vue";
 import CodeFormatMojang from "./CodeFormatMojang.vue";
+import CodeFormatMojangModern from "./CodeFormatMojangModern.vue";
+import CodeFormatPropertyJson from "./CodeFormatPropertyJson.vue";
 import { computed } from "vue";
 import CopyTextArea from "~/components/skin/CopyTextArea.vue";
-import CopyTextField from "~/components/skin/CopyTextField.vue";
 
 const props = defineProps<{
     skin: SkinInfo2;
-    type: 'paper' | 'mojang'
+    label: string;
+    type: 'paper' | 'mojang' | 'mojang_modern' | 'json'
 }>();
 const format = computed(() => {
     switch (props.type) {
@@ -35,6 +41,10 @@ const format = computed(() => {
             return CodeFormatPaper;
         case 'mojang':
             return CodeFormatMojang;
+        case 'mojang_modern':
+            return CodeFormatMojangModern;
+        case 'json':
+            return CodeFormatPropertyJson;
     }
 });
 

@@ -1,10 +1,13 @@
 <template>
-    <div class="instructions-text-container">
-        <copy-text-field
-            location="prepend"
-             :content-key="'instructions_plugin_'+type"
+    <div>
+        <copy-text-area
+            :label="label"
+            :rows="4"
+            lang="command"
+            :expandable="false"
+            :content-key="'instructions_plugin_'+type"
             :value="getText()"
-            readonly width="100%"/>
+        />
         <component :is="format" ref="formatted">
             <template v-slot:skinUuid>{{ skin.uuid }}</template>
         </component>
@@ -17,10 +20,10 @@ import CitizensFormat from "./CitizensFormat.vue";
 import TaterzensFormat from "./TaterzensFormat.vue";
 import SkinsRestorerFormat from "./SkinsRestorerFormat.vue";
 import CopyTextArea from "~/components/skin/CopyTextArea.vue";
-import CopyTextField from "~/components/skin/CopyTextField.vue";
 
 const props = defineProps<{
     skin: SkinInfo2;
+    label: string;
     type: 'citizens' | 'taterzens' | 'skinsrestorer'
 }>();
 const format = computed(() => {
