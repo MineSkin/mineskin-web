@@ -498,6 +498,35 @@ function onDrop(e: DragEvent) {
     collectUploadedFiles(files);
 }
 
+// Pasting anywhere on the page adds a copied image to the upload list,
+// or a copied image URL to the URL list, unless a text field has focus.
+function onPaste(e: ClipboardEvent) {
+    if (!e.clipboardData) return;
+    const files = Array.from(e.clipboardData.files);
+    if (files.length > 0) {
+        // don't mix pasted files into a pending URL/user generation
+        if (generateType.value && generateType.value !== GenerateType.UPLOAD) return;
+        e.preventDefault();
+        collectUploadedFiles(files);
+        return;
+    }
+    const active = document.activeElement;
+    if (active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || (active as HTMLElement).isContentEditable)) {
+        // let the browser paste into the focused field
+        return;
+    }
+    if (generateType.value && generateType.value !== GenerateType.URL) return;
+    const text = e.clipboardData.getData('text')?.trim();
+    if (text && /^https?:\/\/\S+$/i.test(text)) {
+        const emptyIndex = urls.value.findIndex(url => url.length === 0);
+        if (emptyIndex >= 0) {
+            urls.value[emptyIndex] = text;
+        } else {
+            urls.value.push(text);
+        }
+    }
+}
+
 function showFilePicker() {
     const input = document.createElement('input');
     input.type = 'file';
@@ -513,7 +542,10 @@ function showFilePicker() {
 
 function collectUploadedFiles(files: File[]) {
     const filtered = files.filter(f => {
-        if (!f.type.startsWith('image/png')) {
+        // a dragged file can arrive without a MIME type; fall back to the extension
+        // (the dimension check below still rejects anything that isn't an image)
+        const isPng = f.type.startsWith('image/png') || (!f.type && f.name.toLowerCase().endsWith('.png'));
+        if (!isPng) {
             $notify({
                 text: $t('Only PNG images are allowed, but got {type}', {type: f.type || f.name}),
                 color: 'warning'
@@ -982,6 +1014,11 @@ onMounted(async () => {
         console.error(e);
     }
     refreshWaitTime();
+    window.addEventListener('paste', onPaste);
+})
+
+onBeforeUnmount(() => {
+    window.removeEventListener('paste', onPaste);
 })
 
 </script>

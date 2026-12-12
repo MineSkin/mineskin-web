@@ -59,6 +59,9 @@
                 <div class="text-caption text-medium-emphasis">
                     {{ $t("PNG, 64x64 or 64x32 pixels, up to 20KB") }}
                 </div>
+                <div class="text-caption text-medium-emphasis">
+                    {{ $t("You can also paste images or image URLs from your clipboard") }}
+                </div>
             </v-col>
         </v-row>
         <!--        <v-row justify="center" align="center" class="my-2">-->
