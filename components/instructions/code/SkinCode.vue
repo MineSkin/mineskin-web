@@ -8,7 +8,8 @@
             readonly width="100%">
             <template #actions><slot name="actions"/></template>
         </copy-text-area>
-        <component :is="format" ref="formatted">
+        <!-- Keyed so a type switch remounts it and getText() re-reads the new text. -->
+        <component :is="format" :key="type" ref="formatted">
             <template v-slot:skinValue>{{ skin.texture.data.value }}</template>
             <template v-slot:skinSignature>{{ skin.texture.data.signature }}</template>
             <template v-slot:uuidString>{{ addUuidDashes(skin.uuid) }}</template>

@@ -18,7 +18,6 @@
         <v-tabs-window v-model="selectedTab" :direction="direction" class="w-100">
             <v-tabs-window-item value="give">
                 <VanillaCommand
-                    :key="giveVersion"
                     :skin="skin"
                     :version="giveVersion"
                     :label="$t('Vanilla') + ' · ' + $t('Give') + ' ' + giveVersionLabel"
@@ -39,7 +38,6 @@
             </v-tabs-window-item>
             <v-tabs-window-item value="wear">
                 <VanillaCommand
-                    :key="wearVersion"
                     :skin="skin"
                     :version="wearVersion"
                     :label="$t('Vanilla') + ' · ' + $t('Wear head') + ' ' + wearVersionLabel"
@@ -67,6 +65,7 @@ const giveVersions = [
     {value: 215, label: '1.21.5+'},
     {value: 21, label: '1.21'},
     {value: 16, label: '1.16'},
+    {value: 14, label: '1.14'},
     {value: 13, label: '1.13'},
     {value: 12, label: '1.12'},
 ] as const;
@@ -81,7 +80,7 @@ const extraTabs = [
 // Wear head equips the same named item as Give, and item text syntax changed in 1.21.5.
 const wearVersions = [
     {value: 'wear', label: '1.21.5+'},
-    {value: 'wear21', label: '1.20.5'},
+    {value: 'wear21', label: '1.20.5–1.21.4'},
 ] as const;
 const wearVersion = ref<typeof wearVersions[number]['value']>('wear');
 const wearVersionLabel = computed(() => wearVersions.find(version => version.value === wearVersion.value)!.label);

@@ -146,7 +146,7 @@ export function tokenize(text: string, lang: CodeLang): CodeToken[] {
                 type = 'number';
             } else if (lang === 'command') {
                 const namespaced = /^:[a-z0-9_./-]+/.exec(after);
-                if (namespaced && /^[a-z0-9_.-]+$/.test(value)) {
+                if (namespaced && value === 'minecraft') {
                     // A namespaced id such as minecraft:player_head
                     value += namespaced[0];
                     type = 'id';

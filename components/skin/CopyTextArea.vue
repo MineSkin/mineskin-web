@@ -65,9 +65,17 @@ const viewerOpen = ref(false);
 // The dialog opens from this button and returns focus to it when closed.
 const expandButton = ref();
 
+// The example can change (version switch) while this box stays mounted, so clear "Copied!" with it.
+watch(() => props.value, () => {
+    justCopied.value = false;
+});
+
 async function copyToClipboard(element: 'textarea' | 'viewer') {
+    // Read these before the await: a version switch during the write must not change what is reported.
+    const value = props.value;
+    const contentKey = props.contentKey;
     try {
-        await navigator.clipboard.writeText(props.value);
+        await navigator.clipboard.writeText(value);
     } catch (e) {
         console.error('copy to clipboard failed', e);
         $notify({
@@ -76,14 +84,16 @@ async function copyToClipboard(element: 'textarea' | 'viewer') {
         });
         return;
     }
-    justCopied.value = true;
+    if (value === props.value) {
+        justCopied.value = true;
+    }
     setTimeout(() => {
         justCopied.value = false;
     }, 2000);
     try {
-        if (props.contentKey) {
+        if (contentKey) {
             $gtag('event', 'copy_text', {
-                content_key: props.contentKey,
+                content_key: contentKey,
                 element
             })
         }

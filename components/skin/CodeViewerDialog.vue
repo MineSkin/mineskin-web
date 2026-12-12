@@ -88,7 +88,7 @@ pre.code-viewer--fullscreen {
     <v-dialog v-model="open" :aria-label="label || $t('Usage example')" class="code-viewer-dialog" width="auto" min-width="min(560px, 100%)" max-width="min(1400px, 95vw)" :fullscreen="smAndDown" scrollable>
         <v-card :title="label || $t('Usage example')" prepend-icon="mdi-code-braces">
             <template v-slot:append>
-                <v-tooltip v-if="hasBlobs" location="bottom" :text="blobToggleText">
+                <v-tooltip v-if="hasBlobs" ref="blobTooltip" location="bottom" :text="blobToggleText">
                     <template v-slot:activator="{ props: tooltipProps }">
                         <v-btn
                             v-bind="tooltipProps"
@@ -110,8 +110,8 @@ pre.code-viewer--fullscreen {
                     tabindex="0"
                     :title="$t('Show full texture data')"
                     @click="showFullBlobs = true"
-                    @keydown.enter="showFullBlobs = true"
-                    @keydown.space.prevent="showFullBlobs = true"
+                    @keydown.enter="expandBlobsFromKeyboard"
+                    @keydown.space.prevent="expandBlobsFromKeyboard"
                 ><span class="tok-blob-text">{{ shortenBlob(token.text) }}</span><span class="tok-blob-length">{{ $t('{count} characters', {count: token.text.length - 2}) }}</span></span><span
                     v-else
                     :class="'tok-' + token.type"
@@ -152,6 +152,13 @@ const {smAndDown} = useDisplay();
 const {t} = useI18n();
 const open = defineModel<boolean>({default: false});
 const showFullBlobs = ref(false);
+const blobTooltip = ref();
+
+// Expanding removes the focused inline value, so hand focus to the header toggle that can shorten it again.
+function expandBlobsFromKeyboard() {
+    showFullBlobs.value = true;
+    nextTick(() => blobTooltip.value?.activatorEl?.focus());
+}
 
 const tokens = computed(() => tokenize(props.value, detectLang(props.value, props.lang)));
 const hasBlobs = computed(() => tokens.value.some(t => t.blob));

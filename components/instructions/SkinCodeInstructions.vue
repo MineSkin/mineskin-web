@@ -16,7 +16,6 @@
             <v-tabs-window-item v-for="tab in tabs" :key="tab.value" :value="tab.value">
                 <SkinCode
                     v-if="tab.value === 'mojang'"
-                    :key="mojangType"
                     :skin="skin"
                     :type="mojangType"
                     :label="$t('Code') + ' · Mojang ' + mojangVersionLabel"
