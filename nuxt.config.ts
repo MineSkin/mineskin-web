@@ -149,7 +149,12 @@ export default defineNuxtConfig({
             google: {
                 adsense: process.env.GOOGLE_ADSENSE
             },
-            turnstileSiteKey: process.env.TURNSTILE_SITE_KEY
+            turnstileSiteKey: process.env.TURNSTILE_SITE_KEY,
+            // tellbox feedback server; NUXT_PUBLIC_FEEDBACK_ENDPOINT and NUXT_PUBLIC_FEEDBACK_SITE override it.
+            feedback: {
+                endpoint: 'https://feedback.inventivetalent.org',
+                site: 'mineskin'
+            }
         }
     },
 })

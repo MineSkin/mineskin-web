@@ -15,6 +15,7 @@
     "@nuxtjs/i18n": "^9.1.0",
     "@pinia/nuxt": "^0.5.5",
     "@sentry/browser": "^8.42.0",
+    "@tellbox/core": "^0.1.0",
     "@vueuse/core": "^11.1.0",
     "flagsmith": "^7.0.0",
     "nuxt": "^3.13.0",

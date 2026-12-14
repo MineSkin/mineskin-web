@@ -2226,6 +2226,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@tellbox/core@npm:^0.1.0":
+  version: 0.1.0
+  resolution: "@tellbox/core@npm:0.1.0"
+  checksum: 10c0/98ba092f077575b43c307ce915f1b2073646b816c7b4bed0f41ceb305acca4532827bd186dbe5bb0c8eaa510b3a0d40ec990a36f6f42040c24a59855ab1ea518
+  languageName: node
+  linkType: hard
+
 "@trysound/sax@npm:0.2.0":
   version: 0.2.0
   resolution: "@trysound/sax@npm:0.2.0"
@@ -6523,6 +6530,7 @@ __metadata:
     "@nuxtjs/i18n": "npm:^9.1.0"
     "@pinia/nuxt": "npm:^0.5.5"
     "@sentry/browser": "npm:^8.42.0"
+    "@tellbox/core": "npm:^0.1.0"
     "@vueuse/core": "npm:^11.1.0"
     flagsmith: "npm:^7.0.0"
     flagsmith-cli: "npm:^0.2.0"
