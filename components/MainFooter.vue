@@ -15,6 +15,7 @@
                     <v-row class="mb-1">
                         <v-col>
                             <a href="https://minesk.in/discord" target="_blank">Discord</a><br/>
+                            <FeedbackDialog/><br/>
                             <a href="https://github.com/MineSkin" target="_blank">GitHub</a><br/>
                             <a href="https://docs.mineskin.org/blog" target="_blank">Blog</a><br/>
                             <a href="https://crowdin.com/project/mineskin" target="_blank">Crowdin</a><br/>
