@@ -4,7 +4,8 @@
         height="20"
         :indeterminate="indeterminate"
         :model-value="progress"
-        :color="statusMap[status].color">
+        :color="statusMap[status].color"
+        :aria-label="$t(statusMap[status].text)">
         <template v-if="!hideText" v-slot:default>
             {{ $t(statusMap[status].text) }}
         </template>

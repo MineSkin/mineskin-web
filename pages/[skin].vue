@@ -1,8 +1,12 @@
 <style>
 </style>
 <template>
-    <v-container class="mb-4">
-        Redirecting...
+    <v-container class="mb-4" role="status">
+        <div>{{ $t("Redirecting...") }}</div>
+        <div class="text-medium-emphasis">
+            <!-- in case the redirect is blocked or slow -->
+            <nuxt-link :to="localePath(`/skins/${ skinId }`)">{{ $t("Continue manually") }}</nuxt-link>
+        </div>
     </v-container>
 </template>
 <script setup lang="ts">

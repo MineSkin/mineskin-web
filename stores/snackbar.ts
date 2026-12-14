@@ -27,6 +27,8 @@ export const useSnackbarStore = defineStore('snackbar', () => {
 
     const remove = (id: number) => {
         const removedIdx = snackbars.value.findIndex(x => x.id === id)
+        // already gone (e.g. closed by its button and then by its timeout) - splice(-1) would drop the newest toast instead
+        if (removedIdx < 0) return
 
         snackbars.value.splice(removedIdx, 1)
         snackbars.value.forEach((x, idx) => (x.position = theSizeOfSnackbar * idx))
