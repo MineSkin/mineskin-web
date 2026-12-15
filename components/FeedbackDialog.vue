@@ -86,7 +86,7 @@
 
                         <p class="text-caption text-medium-emphasis">
                             {{ $t("Your feedback is shared with the site team.") }}
-                            <a href="https://legal.inventivetalent.org/privacy/mineskin" target="_blank" rel="noopener">
+                            <a href="https://mineskin.org/legal/privacy#feedback-form" target="_blank" rel="noopener">
                                 {{ $t("Privacy policy") }}
                             </a>
                         </p>
