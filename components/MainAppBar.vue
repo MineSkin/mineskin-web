@@ -5,11 +5,6 @@
     cursor: pointer;
 }
 
-.img-link {
-    width: 100%;
-    height: 100%;
-}
-
 .rainbow .v-tab__slider {
     background: linear-gradient(90deg, #FE0000 16.66%,
     #FD8C00 16.66%, 33.32%,
@@ -24,6 +19,24 @@
     min-width: 70px !important;
 }
 
+@media (max-width: 410px) {
+    .v-app-bar .v-tab.v-tab.v-btn {
+        min-width: 15vw !important;
+        padding-inline: 12px;
+    }
+}
+
+@media (min-width: 960px) and (max-width: 1100px) {
+    .v-app-bar .v-tab.v-tab.v-btn {
+        padding-inline: 8px;
+    }
+
+    .v-app-bar .v-toolbar__content > .v-toolbar-title {
+        margin-inline-start: 8px !important;
+        font-size: 1rem !important;
+    }
+}
+
 @media (max-width: 960px) {
     .v-toolbar__content > .v-toolbar-title {
         margin-inline-start: 8px !important;
@@ -35,9 +48,10 @@
 }
 </style>
 <template>
-    <v-app-bar density="comfortable" class="px-4" color="mskindigo">
+    <v-app-bar density="comfortable" class="px-2 px-sm-4" color="mskindigo">
         <v-img
             src="~/assets/img/mineskin-x64.png"
+            class="flex-shrink-0"
             aspect-ratio="1"
             max-width="40"
             max-height="40"
@@ -80,7 +94,7 @@
                     @keydown.enter="search()"
                     hide-details
                     single-line
-                    min-width="20vw"
+                    :min-width="lgAndUp ? '20vw' : '16vw'"
                     prepend-inner-icon="mdi-magnify"
                     :aria-label="$t('Search Skins')"
                 />
@@ -108,47 +122,36 @@
             </v-tab>
         </v-tabs>
 
-        <v-divider v-if="mdAndUp" vertical class="mx-4 my-2"/>
+        <v-divider v-if="mdAndUp" vertical class="mx-2 mx-lg-4 my-2"/>
 
         <template v-slot:append>
+            <v-btn v-if="mdAndUp"
+                   class="px-2 px-lg-4"
+                   variant="text"
+                   target="_blank"
+                   href="https://account.mineskin.org/store?utm_source=web&utm_medium=link&utm_campaign=nav_store">
+                <template #prepend>
+                    <v-icon icon="mdi-storefront-outline" color="#ffcb5f"/>
+                </template>
+                {{ $t("Store") }}
+            </v-btn>
             <NotificationModalButton v-if="mdAndUp"/>
 
-            <v-btn icon @click="jobsDrawer = !jobsDrawer" v-show="mdAndUp" :aria-label="$t('Show Jobs')">
-                <v-badge dot
-                         v-if="isHydrated && jobCount>0"
-                         :color="pendingJobCount>0 ? 'warning':'success'"
+            <v-btn variant="text" rounded="pill" height="48" class="px-1"
+                   :aria-label="accountLabel" :aria-expanded="jobsDrawer"
+                   @click="jobsDrawer = !jobsDrawer">
+                <v-badge :model-value="isHydrated && pendingJobCount > 0"
+                         :content="pendingJobCount" :aria-label="$t('pending_jobs', pendingJobCount)"
+                         color="rgb(var(--v-theme-warning))" text-color="#000" offset-x="-3" offset-y="3"
                 >
-                    <v-icon icon="mdi-list-status"></v-icon>
+                    <v-avatar class="user-avatar" :class="{'member':isMember}" color="info">
+                        <v-img v-if="authed" :src="authStore.user?.picture||PLACEHOLDER_HEAD" alt=""/>
+                        <v-icon v-else icon="mdi-account"/>
+                    </v-avatar>
                 </v-badge>
-                <div v-else>
-                    <v-icon icon="mdi-list-status"></v-icon>
-                </div>
-                <v-tooltip
-                    activator="parent"
-                    location="bottom"
-                >
-                    {{ $t("Show Jobs") }}
-                </v-tooltip>
+                <v-icon icon="mdi-chevron-down" size="small" class="ms-1"/>
+                <v-tooltip activator="parent" location="bottom" :disabled="jobsDrawer">{{ accountLabel }}</v-tooltip>
             </v-btn>
-
-            <v-avatar
-                class="ml-2 user-avatar"
-                :class="{'member':isMember}"
-                color="info"
-            >
-                <a v-if="authStore.authed" class="img-link" href="https://account.mineskin.org"
-                   :aria-label="$t('Account')"
-                   @click.prevent="jobsDrawer = !jobsDrawer">
-                    <v-img :src="authStore.user?.picture||PLACEHOLDER_HEAD" alt="User Avatar"></v-img>
-                </a>
-                <v-btn v-else icon @click="jobsDrawer = !jobsDrawer" :aria-label="$t('Sign In')">
-                    <a class="img-link text-white"
-                       @click.prevent
-                       href="https://account.mineskin.org/?utm_source=web&utm_medium=link&utm_campaign=nav_avatar">
-                        <v-icon>mdi-account</v-icon>
-                    </a>
-                </v-btn>
-            </v-avatar>
         </template>
 
     </v-app-bar>
@@ -174,10 +177,18 @@ const queueStore = useQueueStore();
 
 const isHydrated = ref(false);
 
-const {smAndUp, mdAndUp} = useDisplay();
+const {mdAndUp, lgAndUp} = useDisplay();
+const {t} = useI18n();
 
 const {authed, grants} = storeToRefs(authStore);
-const {jobsSorted, jobsDrawer, jobCount, pendingJobCount} = storeToRefs(queueStore);
+const {jobsDrawer, pendingJobCount} = storeToRefs(queueStore);
+
+const accountLabel = computed(() => {
+    const label = t('Account & jobs');
+    return isHydrated.value && pendingJobCount.value > 0
+        ? `${ label } · ${ t('pending_jobs', pendingJobCount.value) }`
+        : label;
+});
 
 const filter = ref<string>(`${ route.query?.search || '' }`);
 

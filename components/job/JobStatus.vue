@@ -58,8 +58,6 @@ const {wrappedJobMap} = storeToRefs(queueStore);
 const wrappedJob = ref<WrappedJob | undefined>(wrappedJobMap.value[props.id]);
 const skin = computed<SkinInfo2 | undefined>(() => wrappedJob.value?.skin);
 
-const refreshCounter = ref(0);
-
 const jobDisplayName = computed(() => {
     const shortId = wrappedJob.value?.job?.id?.substring(0, 8);
     const name = jobSourceName(wrappedJob.value);
@@ -82,7 +80,7 @@ let refreshTimer: ReturnType<typeof setTimeout> | undefined;
 
 const tryJobRefresh = async () => {
     if (unmounted) return;
-    if (refreshCounter.value > 40) return;
+    if (!queueStore.canPoll(props.id)) return;
     if (wrappedJob.value) {
         if (wrappedJob.value?.job?.status !== 'waiting' && wrappedJob.value?.job?.status !== 'processing' && skin.value) {
             return;
@@ -96,6 +94,12 @@ const tryJobRefresh = async () => {
 
     await sleep(500 + Math.random() * 800);
     if (unmounted) return;
+
+    const attempts = queueStore.startPoll(props.id);
+    if (!attempts) {
+        if (queueStore.canPoll(props.id)) refreshTimer = setTimeout(tryJobRefresh, 600);
+        return;
+    }
 
     try {
         //await refreshJob();
@@ -117,11 +121,12 @@ const tryJobRefresh = async () => {
     } catch (e) {
         // transient network/API error - keep polling instead of giving up on this job silently
         console.error('job refresh failed', e);
+    } finally {
+        queueStore.finishPoll(props.id);
     }
 
-    refreshCounter.value++;
-
-    refreshTimer = setTimeout(() => tryJobRefresh(), Math.min(600 + Math.random() * 600 + refreshCounter.value * 200, 6000));
+    if (unmounted || !queueStore.canPoll(props.id)) return;
+    refreshTimer = setTimeout(() => tryJobRefresh(), Math.min(600 + Math.random() * 600 + attempts * 200, 6000));
 }
 
 onBeforeUnmount(() => {
