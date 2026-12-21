@@ -140,7 +140,7 @@
             <v-btn variant="text" rounded="pill" height="48" class="px-1"
                    :aria-label="accountLabel" :aria-expanded="jobsDrawer"
                    @click="jobsDrawer = !jobsDrawer">
-                <v-badge :model-value="isHydrated && pendingJobCount > 0"
+                <v-badge :model-value="pendingJobCount > 0"
                          :content="pendingJobCount" :aria-label="$t('pending_jobs', pendingJobCount)"
                          color="rgb(var(--v-theme-warning))" text-color="#000" offset-x="-3" offset-y="3"
                 >
@@ -181,11 +181,12 @@ const {mdAndUp, lgAndUp} = useDisplay();
 const {t} = useI18n();
 
 const {authed, grants} = storeToRefs(authStore);
-const {jobsDrawer, pendingJobCount} = storeToRefs(queueStore);
+const {jobsDrawer} = storeToRefs(queueStore);
+const pendingJobCount = computed(() => isHydrated.value ? queueStore.pendingJobCount : 0);
 
 const accountLabel = computed(() => {
     const label = t('Account & jobs');
-    return isHydrated.value && pendingJobCount.value > 0
+    return pendingJobCount.value > 0
         ? `${ label } · ${ t('pending_jobs', pendingJobCount.value) }`
         : label;
 });

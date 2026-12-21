@@ -190,15 +190,19 @@ export const useQueueStore = defineStore('queue', () => {
         updateSortedJobs();
     }
 
-    const updateSortedJobs = () => {
+    const pruneExpiredJobs = () => {
         const now = Date.now();
-        const jobs = Object.values(wrappedJobMap.value).filter(job => {
+        return Object.values(wrappedJobMap.value).filter(job => {
             if (expiresAt(job) <= now) {
                 removeJobId(job.job.id);
                 return false;
             }
             return true;
         });
+    }
+
+    const updateSortedJobs = () => {
+        const jobs = pruneExpiredJobs();
 
         // Each mounted row polls one job. Keep active pollers, then fill free slots
         // with waiting work before showing recent history.
@@ -334,7 +338,11 @@ export const useQueueStore = defineStore('queue', () => {
         const nextExpiry = computed(() => pendingJobs.value.reduce((next, job) => Math.min(next, expiresAt(job)), Infinity));
         watch(nextExpiry, (expiry, _, onCleanup) => {
             if (!Number.isFinite(expiry)) return;
-            const timer = setTimeout(updateSortedJobs, Math.max(0, expiry - Date.now()));
+            const timer = setTimeout(() => {
+                // Let the initial queue refresh select the first rows before polling starts.
+                if (jobsSorted.value.length) updateSortedJobs();
+                else pruneExpiredJobs();
+            }, Math.max(0, expiry - Date.now()));
             onCleanup(() => clearTimeout(timer));
         });
     }
