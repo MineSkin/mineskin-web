@@ -53,6 +53,15 @@ export const useQueueStore = defineStore('queue', () => {
     } = storeToRefs(generateStore);
 
     const jobsSorted = ref<WrappedJob[]>([]);
+    const maxPollingJobs = 8;
+    const maxPollAttempts = 41;
+    const jobLifetime = 2 * 24 * 60 * 60 * 1000;
+    const inFlight = new Set<string>();
+    // Keep retry budgets across row remounts, but start fresh on a page reload.
+    const pollAttempts = new Map<string, number>();
+    const isPending = ({job}: WrappedJob) => job.status === 'waiting' || job.status === 'processing';
+    const expiresAt = ({job}: WrappedJob) => job.timestamp + jobLifetime;
+    const canPoll = (id: string) => !!wrappedJobMap.value[id] && (pollAttempts.get(id) ?? 0) < maxPollAttempts;
 
     const lastJobSubmit = ref(0);
 
@@ -143,6 +152,9 @@ export const useQueueStore = defineStore('queue', () => {
             }
         }
 
+        if (isPending(prevJob) !== isPending(wrappedJob)) {
+            updateSortedJobs();
+        }
         checkJobStatusChange(wrappedJob, prevJob);
         return wrappedJob;
     }
@@ -150,6 +162,7 @@ export const useQueueStore = defineStore('queue', () => {
     const removeJobId = (jobId: string) => {
         delete jobMap.value[jobId];
         delete wrappedJobMap.value[jobId];
+        pollAttempts.delete(jobId);
     }
 
     const removeJob = (job: JobInfo) => {
@@ -177,18 +190,45 @@ export const useQueueStore = defineStore('queue', () => {
         updateSortedJobs();
     }
 
-    const updateSortedJobs = () => {
-        const jobs = Object.values(wrappedJobMap.value);
-        for (const job of jobs) {
-            if (Date.now() - job.job.timestamp > 1000 * 60 * 60 * 24 * 2) {
+    const pruneExpiredJobs = () => {
+        const now = Date.now();
+        return Object.values(wrappedJobMap.value).filter(job => {
+            if (expiresAt(job) <= now) {
                 removeJobId(job.job.id);
-                continue;
+                return false;
             }
-        }
-        const sorted = jobs.sort((a, b) => {
-            return b.job.timestamp - a.job.timestamp;
-        }).slice(0, 8);
-        jobsSorted.value = sorted;
+            return true;
+        });
+    }
+
+    const updateSortedJobs = () => {
+        const jobs = pruneExpiredJobs();
+
+        // Each mounted row polls one job. Keep active pollers, then fill free slots
+        // with waiting work before showing recent history.
+        const visible = new Set(jobsSorted.value.map(({job}) => job.id));
+        const priority = (entry: WrappedJob) => {
+            if (!isPending(entry) || !canPoll(entry.job.id)) return 0;
+            return visible.has(entry.job.id) ? 2 : 1;
+        };
+        const newestFirst = (a: WrappedJob, b: WrappedJob) => b.job.timestamp - a.job.timestamp;
+        jobsSorted.value = jobs.sort((a, b) => priority(b) - priority(a) || newestFirst(a, b))
+            .slice(0, maxPollingJobs)
+            .sort(newestFirst);
+    }
+
+    // A row can unmount while its request is still in flight.
+    const startPoll = (id: string) => {
+        if (!canPoll(id) || inFlight.has(id) || inFlight.size >= maxPollingJobs) return 0;
+        inFlight.add(id);
+        const attempts = (pollAttempts.get(id) ?? 0) + 1;
+        pollAttempts.set(id, attempts);
+        return attempts;
+    }
+
+    const finishPoll = (id: string) => {
+        inFlight.delete(id);
+        if (!canPoll(id)) updateSortedJobs();
     }
 
     // const updatePendingJobs = async () => {
@@ -285,14 +325,27 @@ export const useQueueStore = defineStore('queue', () => {
     const jobCount = computed(() => {
         return Object.keys(wrappedJobMap.value).length;
     });
+    const pendingJobs = computed(() => Object.values(wrappedJobMap.value).filter(isPending));
     const pendingJobCount = computed(() => {
-        return Object.values(jobsSorted.value).filter(job => job.job.status === 'waiting' || job.job.status === 'processing').length;
+        const now = Date.now();
+        return pendingJobs.value.filter(job => expiresAt(job) > now).length;
     });
 
-    const hasPendingJobs = computed(() => {
-        return jobsSorted.value.some(job => job.job.status === 'waiting' || job.job.status === 'processing');
-    });
+    const hasPendingJobs = computed(() => pendingJobCount.value > 0);
 
+    // Restored jobs can expire before the first queue response or after polling stops.
+    if (process.client) {
+        const nextExpiry = computed(() => pendingJobs.value.reduce((next, job) => Math.min(next, expiresAt(job)), Infinity));
+        watch(nextExpiry, (expiry, _, onCleanup) => {
+            if (!Number.isFinite(expiry)) return;
+            const timer = setTimeout(() => {
+                // Let the initial queue refresh select the first rows before polling starts.
+                if (jobsSorted.value.length) updateSortedJobs();
+                else pruneExpiredJobs();
+            }, Math.max(0, expiry - Date.now()));
+            onCleanup(() => clearTimeout(timer));
+        });
+    }
 
     return {
         jobMap,
@@ -302,6 +355,9 @@ export const useQueueStore = defineStore('queue', () => {
         rateLimitHour,
         addJob,
         updateJob,
+        canPoll,
+        startPoll,
+        finishPoll,
         removeJobId,
         removeJob,
         refreshJobList,

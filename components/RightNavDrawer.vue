@@ -1,22 +1,13 @@
-<style scoped>
-.pos-absolute {
-    position: absolute;
-}
-
-.pos-relative {
-    position: relative;
-}
-</style>
 <template>
     <v-navigation-drawer
         v-model="jobsDrawer"
+        :inert="!jobsDrawer"
         location="end"
         temporary
         width="320"
-        class="pos-relative"
     >
         <v-skeleton-loader type="actions" v-if="!isHydrated"/>
-        <v-list v-else>
+        <v-list v-else ref="accountActions">
             <v-list-item v-if="authStore.authed">
                 <template v-slot:prepend>
                     <v-avatar class="user-avatar" :class="{'member':isMember}">
@@ -44,16 +35,26 @@
                     </v-btn>
                 </v-list-item-action>
             </v-list-item>
+            <v-list-item
+                href="https://account.mineskin.org/store?utm_source=web&utm_medium=link&utm_campaign=drawer_store"
+                tabindex="0"
+                prepend-icon="mdi-storefront-outline"
+                append-icon="mdi-open-in-new"
+                target="_blank"
+                slim
+                density="compact"
+                lines="two"
+                :title="$t('Store')"
+                :subtitle="$t('Higher limits, faster generation and no ads')"
+            />
         </v-list>
 
         <v-divider/>
 
         <v-skeleton-loader type="list-item@4" v-if="!isHydrated"/>
-        <JobList v-else class="my-2" style="max-height: 50vh; overflow-y: auto"/>
+        <JobList v-else class="my-2"/>
 
-        <v-spacer/>
-
-        <div class="pos-absolute bottom-0 right-0 w-100">
+        <template #append>
             <v-divider/>
             <v-select
                 density="compact"
@@ -70,7 +71,7 @@
             <div class="my-1 mx-2">
                 <a href="https://docs.mineskin.org/docs/wiki/translations" target="_blank">{{ $t("Help translate MineSkin") }}</a>
             </div>
-        </div>
+        </template>
     </v-navigation-drawer>
 </template>
 <script setup lang="ts">
@@ -89,7 +90,12 @@ const router = useRouter();
 const authStore = useAuthStore();
 const queueStore = useQueueStore();
 
-const {jobsSorted, jobsDrawer} = storeToRefs(queueStore);
+const {jobsDrawer} = storeToRefs(queueStore);
+const accountActions = ref<{ $el: HTMLElement }>();
+
+watch(jobsDrawer, open => {
+    if (open) accountActions.value?.$el.scrollIntoView({block: 'nearest'});
+}, {flush: 'post'});
 
 const isHydrated = ref(false);
 
