@@ -32,6 +32,7 @@
         </ClientOnly>
         <v-row>
             <v-col cols="12">
+                <SnowDrift shape="tall" side="right" offset="4%" :width="140" :height="12"/>
                 <LatestSkinsPreviewList/>
             </v-col>
         </v-row>
@@ -49,6 +50,7 @@
         </v-row>
         <v-row class="mb-2">
             <v-col cols="12">
+                <SnowDrift shape="low" side="left" offset="6%" :width="110" :height="9"/>
                 <GeneratePanel/>
             </v-col>
         </v-row>
