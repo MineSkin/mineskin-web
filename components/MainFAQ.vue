@@ -2,6 +2,7 @@
     <v-row>
         <v-col>
             <h4 class="text-h5 mb-4">{{ $t("Frequently Asked Questions") }}</h4>
+        <SnowDrift shape="low" side="right" offset="10%" :width="80" :height="7"/>
         <v-expansion-panels variant="accordion" multiple>
             <v-expansion-panel
                 :text="$t('faq_what_is_a')"

@@ -61,6 +61,7 @@
         <template v-else>
             <v-row class="mt-1">
                 <v-col cols="12">
+                    <SnowDrift shape="tall" side="right" offset="4%" :width="140" :height="12"/>
                     <SkinSummaryCard :skin="skin" :skin-meta="skinMeta"/>
                 </v-col>
             </v-row>

@@ -1,9 +1,11 @@
 <template>
     <v-row>
         <v-col cols="12" :md="hasSimilar?6:12">
+            <SnowDrift shape="low" side="left" offset="6%" :width="110" :height="9"/>
             <SkinInstructionsCard :skin="skin"/>
         </v-col>
         <v-col cols="12" md="6" v-if="showSimilar" v-show="hasSimilar">
+            <SnowDrift shape="low" side="right" offset="10%" :width="80" :height="7"/>
             <SimilarSkinsCard :skin="skin" v-model="hasSimilar"/>
         </v-col>
     </v-row>

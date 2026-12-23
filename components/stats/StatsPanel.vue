@@ -1,6 +1,7 @@
 <template>
     <v-row dense>
         <v-col>
+            <SnowDrift shape="tall" side="right" offset="18%" :width="90" :height="8"/>
             <v-card>
                 <v-card-text>
                     <v-skeleton-loader v-if="!isHydrated || !stats" type="list-item-two-line@4"></v-skeleton-loader>

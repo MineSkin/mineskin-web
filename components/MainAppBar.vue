@@ -49,7 +49,18 @@
 </style>
 <template>
     <v-app-bar density="comfortable" class="px-2 px-sm-4" color="mskindigo">
+        <!-- the hat sticks out of the usual 40x40 box, the negative margin keeps the head in place -->
+        <!-- not a v-img, that would start out hidden and fade in -->
+        <img
+            v-if="christmas"
+            :src="christmasLogo"
+            alt=""
+            class="flex-shrink-0"
+            style="width: 42.5px; height: 45px; margin: -5px -1.25px 0"
+            @click="router.push(localePath('/'))"
+        />
         <v-img
+            v-else
             src="~/assets/img/mineskin-x64.png"
             class="flex-shrink-0"
             aspect-ratio="1"
@@ -164,6 +175,8 @@ import { storeToRefs } from "pinia";
 import { computed, onMounted } from "vue";
 import { PLACEHOLDER_HEAD } from "~/util/skin";
 import { useDevOverridesStore } from "~/stores/devOverrides";
+import { isChristmasSeason } from "~/util/season";
+import christmasLogo from "~/assets/img/mineskin-christmas-x128.png";
 
 const config = useRuntimeConfig();
 
@@ -235,8 +248,18 @@ const rainbow = computed(() => {
     return month === 5 || month === 6;
 });
 
+const christmas = ref(false);
+
 onMounted(() => {
     isHydrated.value = true;
+
+    // pages are cached, so the date is only checked in the browser
+    if (isChristmasSeason()) {
+        // the regular logo stays until this one can be shown
+        const image = new Image();
+        image.onload = () => christmas.value = true;
+        image.src = christmasLogo;
+    }
 })
 
 </script>
