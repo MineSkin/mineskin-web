@@ -12,9 +12,9 @@
                 </back-link>
                 <h2 class="flex-grow-1 text-truncate">
                     {{ skinNameDisplay }}
-                    <v-tooltip v-if="nameTooltip" :text="nameTooltip">
+                    <v-tooltip v-if="nameTooltip" :text="nameTooltip" location="bottom" open-on-click>
                         <template v-slot:activator="{ props }">
-                            <span v-bind="props">*</span>
+                            <span v-bind="props" tabindex="0">*</span>
                         </template>
                     </v-tooltip>
                 </h2>
