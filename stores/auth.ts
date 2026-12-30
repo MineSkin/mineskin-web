@@ -62,6 +62,11 @@ export const useAuthStore = defineStore('auth', () => {
         return await _authCheckPromise;
     }
 
+    /** Resolves once a running auth check is done, or right away without one. */
+    const pendingAuthCheck = async (): Promise<void> => {
+        await _authCheckPromise;
+    }
+
     const checkAuth0 = async (): Promise<AuthStatus | null> => {
         console.debug('authStore.checkAuth');
         if (!process.client) return null;
@@ -239,6 +244,7 @@ export const useAuthStore = defineStore('auth', () => {
         lastApiTokenRefresh,
         refreshWebAccessToken,
         checkAuth,
+        pendingAuthCheck,
         userId,
         user,
         _grants,

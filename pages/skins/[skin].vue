@@ -233,6 +233,9 @@ async function loadSkinOnServer(): Promise<Maybe<SkinDetails>> {
 const skinRequest = useLazyAsyncData<Maybe<SkinDetails>>(`skin-${ skinId.value }`, async () => {
     if (import.meta.server) return loadSkinOnServer();
     if (!validSkinId.value) return;
+    // private skins are only found with their owner's login. Asking without it first doesn't work,
+    // because Cloudflare caches the 404 and answers the next request with it
+    await authStore.pendingAuthCheck();
     return (await $mineskin.skins.get(skinId.value))?.skin;
 }, {
     immediate: import.meta.server
