@@ -25,5 +25,10 @@ const props = defineProps<{
 
 const hasSimilar = ref<boolean>(false);
 
-const showSimilar = computed(() => $flags.hasFeature('web.show_similar'));
+// the server has no feature flags, so flagged parts are only rendered after hydration
+const mounted = ref(false);
+onMounted(() => {
+    mounted.value = true;
+});
+const showSimilar = computed(() => mounted.value && $flags.hasFeature('web.show_similar'));
 </script>
