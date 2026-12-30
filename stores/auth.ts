@@ -62,9 +62,13 @@ export const useAuthStore = defineStore('auth', () => {
         return await _authCheckPromise;
     }
 
-    /** Resolves once a running auth check is done, or right away without one. */
+    /** Resolves once a running auth check is done or has taken 5 seconds, or right away without one. */
     const pendingAuthCheck = async (): Promise<void> => {
-        await _authCheckPromise;
+        if (!_authCheckPromise) return;
+        await Promise.race([
+            _authCheckPromise,
+            new Promise(resolve => setTimeout(resolve, 5000))
+        ]);
     }
 
     const checkAuth0 = async (): Promise<AuthStatus | null> => {
