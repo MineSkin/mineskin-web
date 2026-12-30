@@ -225,8 +225,8 @@ export class MineSkinAPI {
             }
         }
 
-        public async get(uuid: string): Promise<SkinResponse> {
-            return this.api.request(`/v2/skins/${ uuid }`, INIT);
+        public async get(uuid: string, options?: Partial<RequestOptions>): Promise<SkinResponse> {
+            return this.api.request(`/v2/skins/${ uuid }`, INIT, options);
         }
 
         public async getUser(uuid: string): Promise<GenerateResponse<'user', SkinUser>> {
@@ -276,8 +276,8 @@ export class MineSkinAPI {
             })
         }
 
-        public async getMeta(uuid: string) {
-            return this.api.request(`/v2/skins/${ uuid }/meta`, INIT);
+        public async getMeta(uuid: string, options?: Partial<RequestOptions>) {
+            return this.api.request(`/v2/skins/${ uuid }/meta`, INIT, options);
         }
 
         public async listSimilar(uuid: string) {
@@ -547,6 +547,9 @@ export class MineSkinAPI {
             ...baseInit,
             ...init
         };
+        if (options?.timeout) {
+            merged.signal ??= AbortSignal.timeout(options.timeout);
+        }
         if (!this.authed && (path.startsWith('/v2/generate') || path.startsWith('/v2/queue'))) {
             try {
                 const skinStore = useSkinStore();
@@ -607,4 +610,6 @@ export class MineSkinAPI {
 
 export interface RequestOptions {
     silent: boolean;
+    /** Milliseconds after which the request is aborted. */
+    timeout: number;
 }

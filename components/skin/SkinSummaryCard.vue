@@ -195,8 +195,13 @@ const {mdAndUp} = useDisplay();
 
 const {$flags, $mineskin, $gtag} = useNuxtApp();
 
-const tagsVisible = computed(() => $flags.hasFeature('web.tags.visible'));
-const reportVisible = computed(() => $flags.hasFeature('web.report.visible'));
+// the server has no feature flags, so flagged parts are only rendered after hydration
+const mounted = ref(false);
+onMounted(() => {
+    mounted.value = true;
+});
+const tagsVisible = computed(() => mounted.value && $flags.hasFeature('web.tags.visible'));
+const reportVisible = computed(() => mounted.value && $flags.hasFeature('web.report.visible'));
 
 const authStore = useAuthStore();
 const {authed} = storeToRefs(authStore);

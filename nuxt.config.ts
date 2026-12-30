@@ -55,10 +55,15 @@ export default defineNuxtConfig({
         '/skins/**': {
             isr: 60 * 60,
             cache: {
-                maxAge: 60 * 60 * 24,
+                // skins can be deleted or made private, so don't serve old pages
+                maxAge: 60 * 60,
+                swr: false,
                 varies: CACHE_VARIES
             }
         },
+        // galleries; other options come from /skins/**
+        '/skins/popular': {cache: {maxAge: 60 * 60 * 24}},
+        '/skins/random': {cache: {maxAge: 60 * 60 * 24}},
     },
     modules: [
         'vuetify-nuxt-module',
