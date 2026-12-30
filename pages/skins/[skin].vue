@@ -12,7 +12,7 @@
                 </back-link>
                 <h2 class="flex-grow-1 text-truncate">
                     {{ skinNameDisplay }}
-                    <v-tooltip v-if="useRandomName" :text="$t('Random Name')">
+                    <v-tooltip v-if="nameTooltip" :text="nameTooltip">
                         <template v-slot:activator="{ props }">
                             <span v-bind="props">*</span>
                         </template>
@@ -144,6 +144,7 @@ import { skinName } from "../../util/skin";
 import AdWrappper from "~/components/ad/AdWrappper.vue";
 import { renderSkinBody, renderSkinHead, renderSkinHeadIcon } from "~/util/render";
 import type { SkinMeta } from "~/types/SkinMeta";
+import type { SkinDetails } from "~/types/SkinResponse";
 import MultiplexAdWrapper from "~/components/ad/MultiplexAdWrapper.vue";
 import SimilarSkinsCard from "~/components/skin/SimilarSkinsCard.vue";
 import InstructionsAndSimiliarRow from "~/components/skin/InstructionsAndSimiliarRow.vue";
@@ -205,7 +206,7 @@ const {
     data: skin,
     status: skinStatus,
     refresh: refreshSkin
-} = useLazyAsyncData<Maybe<SkinInfo2>>(`skin-${ skinId.value }`, async () => {
+} = useLazyAsyncData<Maybe<SkinDetails>>(`skin-${ skinId.value }`, async () => {
     if (!validSkinId.value) return;
     return (await $mineskin.skins.get(skinId.value))?.skin;
 }, {
@@ -250,15 +251,34 @@ const {
 });
 
 
+const generatedName = computed(() => {
+    return skin.value?.name ? undefined : skin.value?.generatedName;
+});
+
+// if the request failed, the skin may still turn out to have a name after a retry
+const needsRandomName = computed(() => {
+    return skinStatus.value === 'success' && !skin.value?.name && !generatedName.value;
+});
+
 const useRandomName = computed(() => {
-    return !skin.value?.name && randomSkinName.value;
-})
+    return needsRandomName.value && !!randomSkinName.value;
+});
 
 const skinNameDisplay = computed(() => {
+    if (generatedName.value) {
+        return generatedName.value;
+    }
     if (useRandomName.value) {
         return randomSkinName.value;
     }
-    return skinName(skin.value, randomSkinName.value || 'Skin');
+    return skinName(skin.value, 'Skin');
+});
+
+// marks names that the owner didn't choose
+const nameTooltip = computed(() => {
+    if (generatedName.value) return $t('Automatically generated name');
+    if (useRandomName.value) return $t('Random Name');
+    return undefined;
 });
 
 const visibility = computed(() => {
@@ -421,7 +441,6 @@ watch(skin, (skin) => {
             router.replace(`/skins/${ skin.uuid }`);
         }
     }
-    refreshRandomSkinName();
     refreshSkinMeta();
     setTimeout(() => {
         if (authed.value) {
@@ -431,6 +450,12 @@ watch(skin, (skin) => {
 }, {
     immediate: true
 })
+
+watch(needsRandomName, (needed) => {
+    if (needed) {
+        refreshRandomSkinName();
+    }
+});
 
 const handleSkinEditUpdate = async (newSkin: SkinInfo2) => {
     if (!skin.value || !newSkin) return;
