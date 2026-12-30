@@ -547,9 +547,8 @@ export class MineSkinAPI {
             ...baseInit,
             ...init
         };
-        if (import.meta.server) {
-            // don't hold up the page when the API is slow
-            merged.signal ??= AbortSignal.timeout(5000);
+        if (options?.timeout) {
+            merged.signal ??= AbortSignal.timeout(options.timeout);
         }
         if (!this.authed && (path.startsWith('/v2/generate') || path.startsWith('/v2/queue'))) {
             try {
@@ -611,4 +610,6 @@ export class MineSkinAPI {
 
 export interface RequestOptions {
     silent: boolean;
+    /** Milliseconds after which the request is aborted. */
+    timeout: number;
 }
