@@ -204,6 +204,9 @@ const skinDeleteFail = computed(() => {
     return skinUser.value?.deleteReason || null;
 });
 
+// don't hold up the server-rendered page when the API is slow
+const SERVER_REQUEST_OPTIONS = {silent: true, timeout: 5000};
+
 /**
  * Loads the skin for the server-rendered page, which is the same for every visitor.
  * Without a skin, the page gets an error status, because only pages with a status below 400 are cached.
@@ -212,7 +215,7 @@ async function loadSkinOnServer(): Promise<Maybe<SkinDetails>> {
     let status = 404;
     if (validSkinId.value) {
         try {
-            const response = await $mineskin.skins.get(skinId.value, {silent: true});
+            const response = await $mineskin.skins.get(skinId.value, SERVER_REQUEST_OPTIONS);
             if (response?.skin && response.skin.visibility !== SkinVisibility2.PRIVATE) {
                 return response.skin;
             }
@@ -272,7 +275,7 @@ const {
         await skinRequest;
         if (!skin.value) return;
     }
-    return (await $mineskin.skins.getMeta(skin.value?.uuid || skinId.value, {silent: import.meta.server}))?.meta;
+    return (await $mineskin.skins.getMeta(skin.value?.uuid || skinId.value, import.meta.server ? SERVER_REQUEST_OPTIONS : undefined))?.meta;
 }, {
     immediate: import.meta.server
 });
