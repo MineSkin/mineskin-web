@@ -1,7 +1,7 @@
 <template>
     <div
+        ref="container"
         class="cf-turnstile"
-        :id="'cf-turnstile-' + id"
     />
 </template>
 <script setup lang="ts">
@@ -17,7 +17,7 @@ const config = useRuntimeConfig()
 
 const emit = defineEmits(['error', 'timeout']);
 
-const id = (Math.random() + 1).toString(36).substring(2);
+const container = ref<HTMLElement | null>(null);
 
 let widget: Ref<any> = ref(null);
 
@@ -36,6 +36,7 @@ function turnstileTimeoutCallback(reason?: string) {
 }
 
 function renderTurnstile() {
+    if (!container.value) return;
     const turnstileConfig: TurnstileConfig = {
         sitekey: config.public.turnstileSiteKey,
         tabindex: props.tabindex || 0,
@@ -46,7 +47,7 @@ function renderTurnstile() {
     if (props.action) {
         turnstileConfig.action = props.action;
     }
-    widget.value = (window as any).turnstile.render('#cf-turnstile-' + id, turnstileConfig);
+    widget.value = (window as any).turnstile.render(container.value, turnstileConfig);
 }
 
 onMounted(() => {

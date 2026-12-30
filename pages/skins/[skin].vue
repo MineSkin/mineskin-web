@@ -129,7 +129,7 @@
     </v-container>
 </template>
 <script setup lang="ts">
-import { useLazyAsyncData, useNuxtApp } from "#app";
+import { onNuxtReady, setResponseStatus, useLazyAsyncData, useNuxtApp, useRequestEvent } from "#app";
 import {
     type Maybe,
     type SkinIdAndTexture,
@@ -165,7 +165,9 @@ const validSkinId = computed(() => {
     return skinId.value && (skinId.value.length === 32 || skinId.value.length === 36 || skinId.value.length === 8)
 });
 
-const {$mineskin, $notify, $gtag} = useNuxtApp();
+const nuxtApp = useNuxtApp();
+const {$mineskin, $notify, $gtag} = nuxtApp;
+const requestEvent = useRequestEvent();
 const {t: $t} = useI18n();
 
 const authStore = useAuthStore();
@@ -202,19 +204,49 @@ const skinDeleteFail = computed(() => {
     return skinUser.value?.deleteReason || null;
 });
 
+/**
+ * Loads the skin for the server-rendered page, which is the same for every visitor.
+ * Without a skin, the page gets an error status, because only pages with a status below 400 are cached.
+ */
+async function loadSkinOnServer(): Promise<Maybe<SkinDetails>> {
+    let status = 404;
+    if (validSkinId.value) {
+        try {
+            const response = await $mineskin.skins.get(skinId.value, {silent: true});
+            if (response?.skin && response.skin.visibility !== SkinVisibility2.PRIVATE) {
+                return response.skin;
+            }
+            if (!response?.skin && response?.httpStatus !== 404) {
+                status = 503;
+            }
+        } catch (e) {
+            console.error('Failed to load skin', e);
+            status = 503;
+        }
+    }
+    if (requestEvent) {
+        setResponseStatus(requestEvent, status);
+    }
+}
+
+// the browser loads the skin in onMounted
+const skinRequest = useLazyAsyncData<Maybe<SkinDetails>>(`skin-${ skinId.value }`, async () => {
+    if (import.meta.server) return loadSkinOnServer();
+    if (!validSkinId.value) return;
+    return (await $mineskin.skins.get(skinId.value))?.skin;
+}, {
+    immediate: import.meta.server
+});
 const {
     data: skin,
     status: skinStatus,
     refresh: refreshSkin
-} = useLazyAsyncData<Maybe<SkinDetails>>(`skin-${ skinId.value }`, async () => {
-    if (!validSkinId.value) return;
-    return (await $mineskin.skins.get(skinId.value))?.skin;
-}, {
-    immediate: false
-});
+} = skinRequest;
 
+// the server can't see private skins, so only the browser can tell that a skin doesn't exist
+const mounted = ref(false);
 const skinNotFound = computed(() => {
-    return skinStatus.value === 'success' && !skin.value;
+    return mounted.value && skinStatus.value === 'success' && !skin.value;
 });
 
 // the request itself failed (e.g. offline), as opposed to the API answering that there is no such skin
@@ -236,9 +268,13 @@ const {
     data: skinMeta,
     refresh: refreshSkinMeta
 } = useLazyAsyncData<SkinMeta>(`skin-meta-${ skin.value?.uuid || skinId.value }`, async () => {
-    return (await $mineskin.skins.getMeta(skin.value?.uuid || skinId.value))?.meta;
+    if (import.meta.server) {
+        await skinRequest;
+        if (!skin.value) return;
+    }
+    return (await $mineskin.skins.getMeta(skin.value?.uuid || skinId.value, {silent: import.meta.server}))?.meta;
 }, {
-    immediate: false
+    immediate: import.meta.server
 });
 
 const {
@@ -353,7 +389,7 @@ const ldJsonContent = computed(() => {
         "name": skinNameDisplay.value,
         "url": `https://mineskin.org/skins/${ skin.value?.uuid || skinId.value }`,
         "image": ogImage.value,
-        "datePublished": new Date(skin.value?.generator?.timestamp || 0).toISOString(),
+        "datePublished": skin.value?.generator?.timestamp ? new Date(skin.value.generator.timestamp).toISOString() : undefined,
     });
 });
 const ldBreadcrumbContent = computed(() => {
@@ -412,7 +448,7 @@ useHead({
     link: [
         {
             rel: 'canonical',
-            href: `https://mineskin.org/skins/${ skin.value?.uuid || skinId.value }`
+            href: () => `https://mineskin.org/skins/${ skin.value?.uuid || skinId.value }`
         },
         {
             rel: 'icon',
@@ -447,8 +483,6 @@ watch(skin, (skin) => {
             refreshSkinUser();
         }
     }, 1000);
-}, {
-    immediate: true
 })
 
 watch(needsRandomName, (needed) => {
@@ -464,7 +498,13 @@ const handleSkinEditUpdate = async (newSkin: SkinInfo2) => {
 };
 
 onMounted(async () => {
-    await refreshSkin();
+    mounted.value = true;
+    if (skin.value && nuxtApp.isHydrating) {
+        // the server-rendered skin can come from a cached page; Nuxt skips refreshes until hydration is done
+        onNuxtReady(() => refreshSkin());
+    } else {
+        await refreshSkin();
+    }
     if (skinId.value) {
         if (skinId.value.length !== 32 && skinId.value.length !== 36 && skinId.value.length !== 8) {
             $notify({
