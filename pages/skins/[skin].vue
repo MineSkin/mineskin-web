@@ -267,10 +267,11 @@ const {
     immediate: false
 });
 
+// the key can't use the skin's uuid, because the server creates it before the skin is loaded
 const {
     data: skinMeta,
     refresh: refreshSkinMeta
-} = useLazyAsyncData<SkinMeta>(`skin-meta-${ skin.value?.uuid || skinId.value }`, async () => {
+} = useLazyAsyncData<SkinMeta>(`skin-meta-${ skinId.value }`, async () => {
     if (import.meta.server) {
         await skinRequest;
         if (!skin.value) return;
