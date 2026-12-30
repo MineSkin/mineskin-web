@@ -232,14 +232,17 @@ async function loadSkinOnServer(): Promise<Maybe<SkinDetails>> {
     }
 }
 
+// skinId follows the current route, so it changes when the visitor leaves this page
+const pageSkinId = skinId.value;
 // the browser loads the skin in onMounted
-const skinRequest = useLazyAsyncData<Maybe<SkinDetails>>(`skin-${ skinId.value }`, async () => {
+const skinRequest = useLazyAsyncData<Maybe<SkinDetails>>(`skin-${ pageSkinId }`, async () => {
     if (import.meta.server) return loadSkinOnServer();
     if (!validSkinId.value) return;
     // private skins are only found with their owner's login. Asking without it first doesn't work,
     // because Cloudflare caches the 404 and answers the next request with it
     await authStore.pendingAuthCheck();
-    return (await $mineskin.skins.get(skinId.value))?.skin;
+    if (skinId.value !== pageSkinId) return skin.value;
+    return (await $mineskin.skins.get(pageSkinId))?.skin;
 }, {
     immediate: import.meta.server
 });
