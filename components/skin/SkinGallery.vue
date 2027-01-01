@@ -371,11 +371,15 @@ const skins = ref<Array<Array<ListedSkin> | { ad: boolean; adType: number; }>>([
 const after = ref<string | null>(null);
 const pageIndex = ref(0);
 const hasNext = ref(true);
+// whether this gallery is mounted
+let active = false;
 
 async function api() {
     if (!hasNext.value) return [];
     const toLoad = 80 - (adsOnPage.value * 4);
     const response = await $mineskin.skins.list(after.value, toLoad, filter.value, props.mode);
+    // the gallery store can already belong to another gallery
+    if (!active) return [];
     console.debug(response);
     if (isSearchBlocked(response)) {
         blockedOnClient.value = true;
@@ -508,8 +512,6 @@ const getAdType = () => {
     const options = [1, 2, 3];
     return options[Math.floor(Math.random() * options.length)];
 }
-
-let active = false;
 
 const handleScroll = useThrottleFn((e: Event) => {
     // the last throttled call can run after leaving, when the scroll position belongs to the next page
