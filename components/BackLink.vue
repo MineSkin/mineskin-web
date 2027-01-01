@@ -1,5 +1,5 @@
 <template>
-    <NuxtLink prefetch prefetch-on="interaction" :to="localePath(computedPath)" @click="handleClick">
+    <NuxtLink prefetch prefetch-on="interaction" :to="localePath(computedPath)" @click.capture="handleClick">
         <slot></slot>
     </NuxtLink>
 </template>
@@ -17,8 +17,19 @@ const computedPath = computed<string>(() => {
     return lastPath.value || props.to;
 });
 
-const handleClick = () => {
-    if (lastPath.value) {
+/** Whether the previous history entry is a page of this site. */
+const canGoBack = () => {
+    const state = router.options.history.state;
+    if (state.back) return true;
+    // after a full page load the router doesn't know the previous page, but the browser does
+    return Number(state.position) > 0 && document.referrer.startsWith(window.location.origin + '/');
+};
+
+// runs before the link's own click handler, which would otherwise also navigate to the link's target
+const handleClick = (e: MouseEvent) => {
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    if (canGoBack()) {
+        e.preventDefault();
         router.back();
     }
 };

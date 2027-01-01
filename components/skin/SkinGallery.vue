@@ -53,7 +53,7 @@
             </template>
         </ad-info-wrapper>
     </v-row>
-    <v-infinite-scroll v-if="!searchBlocked" :items="skins" :onLoad="onLoad" style="overflow: hidden">
+    <v-infinite-scroll v-if="!searchBlocked" ref="scroller" :items="skins" :onLoad="onScrollerLoad" style="overflow: hidden">
         <v-row justify="center" dense>
             <template v-for="(item0, index) in skins" :key="item0">
                 <!--                    <v-col cols="4" sm="3" md="2">-->
@@ -157,16 +157,17 @@ import MultiplexAdWrapper from "~/components/ad/MultiplexAdWrapper.vue";
 import DisplayAdWrapper from "~/components/ad/DisplayAdWrapper.vue";
 import AdWrappper from "~/components/ad/AdWrappper.vue";
 import AdInfoWrapper from "~/components/ad/AdInfoWrapper.vue";
-import { computed } from "vue";
+import { type ComponentPublicInstance, computed } from "vue";
 import { capitalizeFirstLetter } from "~/util/misc";
 import AdManagerWrappper from "~/components/ad/AdManagerWrappper.vue";
 import SkinLoadError from "~/components/skin/SkinLoadError.vue";
-import { useRetryableLoad } from "~/util/infiniteLoad";
+import { type InfiniteLoadDone, useRetryableLoad } from "~/util/infiniteLoad";
 
 const router = useRouter();
 const {xl, lg, md, sm, xs, name: breakpoint, mdAndUp} = useDisplay();
 
-const {$mineskin, $flags} = useNuxtApp();
+const nuxtApp = useNuxtApp();
+const {$mineskin, $flags} = nuxtApp;
 const {t: $t} = useI18n();
 
 const authStore = useAuthStore();
@@ -405,6 +406,17 @@ async function api() {
     return skins;
 }
 
+/**
+ * Lets new skins replace the placeholders in view. With scroll anchoring, the browser would keep the placeholders in
+ * view instead, and with them the scroller's end, which then loads page after page.
+ */
+function pauseScrollAnchoring() {
+    const style = document.documentElement.style;
+    style.setProperty('overflow-anchor', 'none');
+    // the second frame starts after the new skins are laid out
+    requestAnimationFrame(() => requestAnimationFrame(() => style.removeProperty('overflow-anchor')));
+}
+
 async function load({done}) {
     console.debug('load')
     // Perform API call
@@ -459,6 +471,7 @@ async function load({done}) {
             adsOnPage.value++;
         }
     }
+    pauseScrollAnchoring();
     skins.value.push(...grouped);
     galleryItems.value = skins.value;
     galleryKey.value = storeKey;
@@ -467,6 +480,25 @@ async function load({done}) {
 }
 
 const {onLoad, retry, failed: loadFailed, retrying} = useRetryableLoad(load);
+
+const scroller = useTemplateRef<ComponentPublicInstance>('scroller');
+let endObserver: IntersectionObserver | undefined;
+
+/**
+ * Loads once the scroller's end is really in view. When the end enters and leaves the view in quick succession,
+ * v-infinite-scroll misses the leaving and would load page after page.
+ */
+function onScrollerLoad(context: { done: InfiniteLoadDone }) {
+    const end = scroller.value?.$el.querySelector('.v-infinite-scroll-intersect');
+    if (!end) return onLoad(context);
+    endObserver?.disconnect();
+    endObserver = new IntersectionObserver((entries, observer) => {
+        if (!entries[entries.length - 1].isIntersecting) return;
+        observer.disconnect();
+        onLoad(context);
+    });
+    endObserver.observe(end);
+}
 
 const inlineAdRate = computed(() => Number($flags.getValue('web.ads.gallery_inline_rate', {
     fallback: .6
@@ -477,11 +509,36 @@ const getAdType = () => {
     return options[Math.floor(Math.random() * options.length)];
 }
 
+let active = false;
+
 const handleScroll = useThrottleFn((e: Event) => {
+    // the last throttled call can run after leaving, when the scroll position belongs to the next page
+    if (!active) return;
     galleryScroll.value = window.scrollY;
 }, 200, true, false);
 
+const handlePageHide = () => {
+    galleryScroll.value = window.scrollY;
+    galleryStore.saveSnapshot();
+};
+
+// whether this gallery is the first page of a full page load
+const isPageLoad = import.meta.client && nuxtApp.isHydrating;
+
+/** Whether the visitor came here with the browser's history, rather than by opening the gallery anew. */
+function isHistoryNavigation(): boolean {
+    if (isPageLoad) {
+        const [entry] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[];
+        return entry?.type === 'back_forward';
+    }
+    return !!router.options.history.state.forward;
+}
+
 onMounted(async () => {
+    active = true;
+    if (galleryKey.value === null && isHistoryNavigation()) {
+        galleryStore.restoreSnapshot();
+    }
     if (galleryKey.value === storeKey) {
         // back on the same gallery/search: restore its skins, which also count as its first page
         skins.value = galleryItems.value;
@@ -497,10 +554,23 @@ onMounted(async () => {
         galleryKey.value = storeKey;
     }
     window.addEventListener('scroll', handleScroll, {passive: true});
-    window.scrollTo(0, galleryScroll.value);
+    window.addEventListener('pagehide', handlePageHide);
+    const scroll = galleryScroll.value;
+    // the page is only tall enough once the restored skins are rendered
+    await nextTick();
+    if (!active) return;
+    window.scrollTo(0, scroll);
+    if (skins.value.length === 0 && !searchBlocked.value) {
+        // the browser can restore a position below the scroller's end, which then never comes into view to load skins
+        retry();
+    }
 });
 onUnmounted(() => {
+    active = false;
+    endObserver?.disconnect();
     window.removeEventListener('scroll', handleScroll);
+    window.removeEventListener('pagehide', handlePageHide);
+    galleryStore.saveSnapshot();
 });
 
 
