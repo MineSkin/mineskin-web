@@ -13,8 +13,12 @@ export const useGalleryStore = defineStore('gallery', () => {
 
     /** Keeps the gallery in the tab's session storage, because a full page load clears the store. */
     function saveSnapshot() {
-        if (galleryItems.value.length === 0) return;
         try {
+            if (galleryItems.value.length === 0) {
+                // otherwise skins from an earlier visit could come back
+                sessionStorage.removeItem(SNAPSHOT_KEY);
+                return;
+            }
             sessionStorage.setItem(SNAPSHOT_KEY, JSON.stringify({
                 items: galleryItems.value,
                 anchor: galleryAnchor.value,

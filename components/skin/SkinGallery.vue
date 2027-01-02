@@ -53,7 +53,8 @@
             </template>
         </ad-info-wrapper>
     </v-row>
-    <v-infinite-scroll v-if="!searchBlocked" ref="scroller" :items="skins" :onLoad="onScrollerLoad" style="overflow: hidden">
+    <!-- onMounted loads the first page; the scroller only loads the pages after it -->
+    <v-infinite-scroll v-if="!searchBlocked && skins.length > 0" ref="scroller" :items="skins" :onLoad="onScrollerLoad" style="overflow: hidden">
         <v-row justify="center" dense>
             <template v-for="(item0, index) in skins" :key="item0">
                 <!--                    <v-col cols="4" sm="3" md="2">-->
@@ -105,21 +106,21 @@
         <template v-slot:loading>
         </template>
         <template v-slot:empty>
-            <div v-if="skins.length === 0" class="text-center my-8">
-                <v-icon icon="mdi-image-search-outline" size="48" class="text-medium-emphasis mb-2"/>
-                <div class="text-h6">
-                    {{ displayFilter ? $t('No skins found for "{term}"', {term: displayFilter}) : $t('No skins found') }}
-                </div>
-                <template v-if="displayFilter">
-                    <div class="text-medium-emphasis">{{ $t("Try a different search term, or browse the latest skins.") }}</div>
-                    <v-btn class="mt-4" color="primary" prepend-icon="mdi-close" @click="clearFilter()">
-                        {{ $t("Clear search") }}
-                    </v-btn>
-                </template>
-            </div>
-            <div v-else class="text-center text-medium-emphasis">{{ $t("No more results") }}</div>
+            <div class="text-center text-medium-emphasis">{{ $t("No more results") }}</div>
         </template>
     </v-infinite-scroll>
+    <div v-else-if="!searchBlocked && !hasNext" class="text-center my-8">
+        <v-icon icon="mdi-image-search-outline" size="48" class="text-medium-emphasis mb-2"/>
+        <div class="text-h6">
+            {{ displayFilter ? $t('No skins found for "{term}"', {term: displayFilter}) : $t('No skins found') }}
+        </div>
+        <template v-if="displayFilter">
+            <div class="text-medium-emphasis">{{ $t("Try a different search term, or browse the latest skins.") }}</div>
+            <v-btn class="mt-4" color="primary" prepend-icon="mdi-close" @click="clearFilter()">
+                {{ $t("Clear search") }}
+            </v-btn>
+        </template>
+    </div>
     <skin-load-error v-if="loadFailed && !searchBlocked" :loading="retrying" @retry="retry"/>
     <v-row justify="center" dense v-if="hasNext && !searchBlocked && !loadFailed">
         <v-col v-for="n in 20" :key="n"
@@ -145,7 +146,7 @@
     <!--            </v-col>-->
 </template>
 <script setup lang="ts">
-import { onBeforeRouteUpdate, useAsyncData, useNuxtApp } from "#app";
+import { onBeforeRouteLeave, onBeforeRouteUpdate, useAsyncData, useNuxtApp } from "#app";
 import type { Maybe } from "@mineskin/types";
 import type { ListedSkin, SkinListResponse } from "~/types/SkinListResponse";
 import { useAuthStore } from "~/stores/auth";
@@ -434,7 +435,6 @@ async function load({done}) {
         return;
     }
     if (res.length === 0) {
-        // the scroller's empty slot says whether nothing was found or the list just ended
         done('empty');
         return;
     }
@@ -460,7 +460,8 @@ async function load({done}) {
             }
             return acc;
         }, [] as ListedSkin[][]);
-    if (!adFree.value && inlineAdRate.value != 0) {
+    // returning to a short gallery loads the same skins again, which adds nothing to the page
+    if (grouped.length > 0 && !adFree.value && inlineAdRate.value != 0) {
         if (adsOnPage.value === 0) {
             grouped.splice(Math.floor(Math.random() * (mdAndUp.value ? 4 : 2)) + 2, 0, {
                 ad: true,
@@ -538,14 +539,18 @@ function isHistoryNavigation(): boolean {
 
 onMounted(async () => {
     active = true;
+    // the store still has this gallery's skins when the visitor only left it within the app
+    const inStore = galleryKey.value === storeKey;
     if (galleryKey.value === null && isHistoryNavigation()) {
         galleryStore.restoreSnapshot();
     }
     if (galleryKey.value === storeKey) {
-        // back on the same gallery/search: restore its skins, which also count as its first page
+        // back on the same gallery/search: restore its skins
         skins.value = galleryItems.value;
         after.value = galleryAnchor.value;
-        if (galleryItems.value.length > 0) {
+        if (inStore && galleryItems.value.length > 0) {
+            // Ads can return right away. After a full page load they wait for a new check or page, because the
+            // search term can have been blocked since.
             firstPageLoaded.value = true;
         }
     } else {
@@ -563,9 +568,13 @@ onMounted(async () => {
     if (!active) return;
     window.scrollTo(0, scroll);
     if (skins.value.length === 0 && !searchBlocked.value) {
-        // the browser can restore a position below the scroller's end, which then never comes into view to load skins
         retry();
     }
+});
+onBeforeRouteLeave((to, from, next) => {
+    // the throttled scroll handler may not have seen the last position yet
+    galleryScroll.value = window.scrollY;
+    next();
 });
 onUnmounted(() => {
     active = false;

@@ -21,8 +21,9 @@ const computedPath = computed<string>(() => {
 const canGoBack = () => {
     const state = router.options.history.state;
     if (state.back) return true;
-    // after a full page load the router doesn't know the previous page, but the browser does
-    return Number(state.position) > 0 && document.referrer.startsWith(window.location.origin + '/');
+    // After a full page load the router doesn't know the previous page, but the browser does. Its answer only covers
+    // this site's own pages. Browsers without the Navigation API follow the link instead.
+    return !!(window as any).navigation?.canGoBack;
 };
 
 // runs before the link's own click handler, which would otherwise also navigate to the link's target
