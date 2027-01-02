@@ -53,7 +53,8 @@
             </template>
         </ad-info-wrapper>
     </v-row>
-    <v-infinite-scroll v-if="!searchBlocked" :items="skins" :onLoad="onLoad" style="overflow: hidden">
+    <!-- onMounted loads the first page; the scroller only loads the pages after it -->
+    <v-infinite-scroll v-if="!searchBlocked && skins.length > 0" ref="scroller" :items="skins" :onLoad="onScrollerLoad" style="overflow: hidden">
         <v-row justify="center" dense>
             <template v-for="(item0, index) in skins" :key="item0">
                 <!--                    <v-col cols="4" sm="3" md="2">-->
@@ -105,21 +106,21 @@
         <template v-slot:loading>
         </template>
         <template v-slot:empty>
-            <div v-if="skins.length === 0" class="text-center my-8">
-                <v-icon icon="mdi-image-search-outline" size="48" class="text-medium-emphasis mb-2"/>
-                <div class="text-h6">
-                    {{ displayFilter ? $t('No skins found for "{term}"', {term: displayFilter}) : $t('No skins found') }}
-                </div>
-                <template v-if="displayFilter">
-                    <div class="text-medium-emphasis">{{ $t("Try a different search term, or browse the latest skins.") }}</div>
-                    <v-btn class="mt-4" color="primary" prepend-icon="mdi-close" @click="clearFilter()">
-                        {{ $t("Clear search") }}
-                    </v-btn>
-                </template>
-            </div>
-            <div v-else class="text-center text-medium-emphasis">{{ $t("No more results") }}</div>
+            <div class="text-center text-medium-emphasis">{{ $t("No more results") }}</div>
         </template>
     </v-infinite-scroll>
+    <div v-else-if="!searchBlocked && !hasNext" class="text-center my-8">
+        <v-icon icon="mdi-image-search-outline" size="48" class="text-medium-emphasis mb-2"/>
+        <div class="text-h6">
+            {{ displayFilter ? $t('No skins found for "{term}"', {term: displayFilter}) : $t('No skins found') }}
+        </div>
+        <template v-if="displayFilter">
+            <div class="text-medium-emphasis">{{ $t("Try a different search term, or browse the latest skins.") }}</div>
+            <v-btn class="mt-4" color="primary" prepend-icon="mdi-close" @click="clearFilter()">
+                {{ $t("Clear search") }}
+            </v-btn>
+        </template>
+    </div>
     <skin-load-error v-if="loadFailed && !searchBlocked" :loading="retrying" @retry="retry"/>
     <v-row justify="center" dense v-if="hasNext && !searchBlocked && !loadFailed">
         <v-col v-for="n in 20" :key="n"
@@ -145,7 +146,7 @@
     <!--            </v-col>-->
 </template>
 <script setup lang="ts">
-import { onBeforeRouteUpdate, useAsyncData, useNuxtApp } from "#app";
+import { onBeforeRouteLeave, onBeforeRouteUpdate, useAsyncData, useNuxtApp } from "#app";
 import type { Maybe } from "@mineskin/types";
 import type { ListedSkin, SkinListResponse } from "~/types/SkinListResponse";
 import { useAuthStore } from "~/stores/auth";
@@ -157,16 +158,17 @@ import MultiplexAdWrapper from "~/components/ad/MultiplexAdWrapper.vue";
 import DisplayAdWrapper from "~/components/ad/DisplayAdWrapper.vue";
 import AdWrappper from "~/components/ad/AdWrappper.vue";
 import AdInfoWrapper from "~/components/ad/AdInfoWrapper.vue";
-import { computed } from "vue";
+import { type ComponentPublicInstance, computed } from "vue";
 import { capitalizeFirstLetter } from "~/util/misc";
 import AdManagerWrappper from "~/components/ad/AdManagerWrappper.vue";
 import SkinLoadError from "~/components/skin/SkinLoadError.vue";
-import { useRetryableLoad } from "~/util/infiniteLoad";
+import { type InfiniteLoadDone, useRetryableLoad } from "~/util/infiniteLoad";
 
 const router = useRouter();
 const {xl, lg, md, sm, xs, name: breakpoint, mdAndUp} = useDisplay();
 
-const {$mineskin, $flags} = useNuxtApp();
+const nuxtApp = useNuxtApp();
+const {$mineskin, $flags} = nuxtApp;
 const {t: $t} = useI18n();
 
 const authStore = useAuthStore();
@@ -370,11 +372,15 @@ const skins = ref<Array<Array<ListedSkin> | { ad: boolean; adType: number; }>>([
 const after = ref<string | null>(null);
 const pageIndex = ref(0);
 const hasNext = ref(true);
+// whether this gallery is mounted
+let active = false;
 
 async function api() {
     if (!hasNext.value) return [];
     const toLoad = 80 - (adsOnPage.value * 4);
     const response = await $mineskin.skins.list(after.value, toLoad, filter.value, props.mode);
+    // the gallery store can already belong to another gallery
+    if (!active) return [];
     console.debug(response);
     if (isSearchBlocked(response)) {
         blockedOnClient.value = true;
@@ -405,6 +411,17 @@ async function api() {
     return skins;
 }
 
+/**
+ * Lets new skins replace the placeholders in view. With scroll anchoring, the browser would keep the placeholders in
+ * view instead, and with them the scroller's end, which then loads page after page.
+ */
+function pauseScrollAnchoring() {
+    const style = document.documentElement.style;
+    style.setProperty('overflow-anchor', 'none');
+    // the second frame starts after the new skins are laid out
+    requestAnimationFrame(() => requestAnimationFrame(() => style.removeProperty('overflow-anchor')));
+}
+
 async function load({done}) {
     console.debug('load')
     // Perform API call
@@ -418,7 +435,6 @@ async function load({done}) {
         return;
     }
     if (res.length === 0) {
-        // the scroller's empty slot says whether nothing was found or the list just ended
         done('empty');
         return;
     }
@@ -444,7 +460,8 @@ async function load({done}) {
             }
             return acc;
         }, [] as ListedSkin[][]);
-    if (!adFree.value && inlineAdRate.value != 0) {
+    // returning to a short gallery loads the same skins again, which adds nothing to the page
+    if (grouped.length > 0 && !adFree.value && inlineAdRate.value != 0) {
         if (adsOnPage.value === 0) {
             grouped.splice(Math.floor(Math.random() * (mdAndUp.value ? 4 : 2)) + 2, 0, {
                 ad: true,
@@ -459,6 +476,7 @@ async function load({done}) {
             adsOnPage.value++;
         }
     }
+    pauseScrollAnchoring();
     skins.value.push(...grouped);
     galleryItems.value = skins.value;
     galleryKey.value = storeKey;
@@ -467,6 +485,25 @@ async function load({done}) {
 }
 
 const {onLoad, retry, failed: loadFailed, retrying} = useRetryableLoad(load);
+
+const scroller = useTemplateRef<ComponentPublicInstance>('scroller');
+let endObserver: IntersectionObserver | undefined;
+
+/**
+ * Loads once the scroller's end is really in view. When the end enters and leaves the view in quick succession,
+ * v-infinite-scroll misses the leaving and would load page after page.
+ */
+function onScrollerLoad(context: { done: InfiniteLoadDone }) {
+    const end = scroller.value?.$el.querySelector('.v-infinite-scroll-intersect');
+    if (!end) return onLoad(context);
+    endObserver?.disconnect();
+    endObserver = new IntersectionObserver((entries, observer) => {
+        if (!entries[entries.length - 1].isIntersecting) return;
+        observer.disconnect();
+        onLoad(context);
+    });
+    endObserver.observe(end);
+}
 
 const inlineAdRate = computed(() => Number($flags.getValue('web.ads.gallery_inline_rate', {
     fallback: .6
@@ -478,15 +515,42 @@ const getAdType = () => {
 }
 
 const handleScroll = useThrottleFn((e: Event) => {
+    // the last throttled call can run after leaving, when the scroll position belongs to the next page
+    if (!active) return;
     galleryScroll.value = window.scrollY;
 }, 200, true, false);
 
+const handlePageHide = () => {
+    galleryScroll.value = window.scrollY;
+    galleryStore.saveSnapshot();
+};
+
+// whether this gallery is the first page of a full page load
+const isPageLoad = import.meta.client && nuxtApp.isHydrating;
+
+/** Whether the visitor came here with the browser's history, rather than by opening the gallery anew. */
+function isHistoryNavigation(): boolean {
+    if (isPageLoad) {
+        const [entry] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[];
+        return entry?.type === 'back_forward';
+    }
+    return !!router.options.history.state.forward;
+}
+
 onMounted(async () => {
+    active = true;
+    // the store still has this gallery's skins when the visitor only left it within the app
+    const inStore = galleryKey.value === storeKey;
+    if (galleryKey.value === null && isHistoryNavigation()) {
+        galleryStore.restoreSnapshot();
+    }
     if (galleryKey.value === storeKey) {
-        // back on the same gallery/search: restore its skins, which also count as its first page
+        // back on the same gallery/search: restore its skins
         skins.value = galleryItems.value;
         after.value = galleryAnchor.value;
-        if (galleryItems.value.length > 0) {
+        if (inStore && galleryItems.value.length > 0) {
+            // Ads can return right away. After a full page load they wait for a new check or page, because the
+            // search term can have been blocked since.
             firstPageLoaded.value = true;
         }
     } else {
@@ -497,10 +561,27 @@ onMounted(async () => {
         galleryKey.value = storeKey;
     }
     window.addEventListener('scroll', handleScroll, {passive: true});
-    window.scrollTo(0, galleryScroll.value);
+    window.addEventListener('pagehide', handlePageHide);
+    const scroll = galleryScroll.value;
+    // the page is only tall enough once the restored skins are rendered
+    await nextTick();
+    if (!active) return;
+    window.scrollTo(0, scroll);
+    if (skins.value.length === 0 && !searchBlocked.value) {
+        retry();
+    }
+});
+onBeforeRouteLeave((to, from, next) => {
+    // the throttled scroll handler may not have seen the last position yet
+    galleryScroll.value = window.scrollY;
+    next();
 });
 onUnmounted(() => {
+    active = false;
+    endObserver?.disconnect();
     window.removeEventListener('scroll', handleScroll);
+    window.removeEventListener('pagehide', handlePageHide);
+    galleryStore.saveSnapshot();
 });
 
 

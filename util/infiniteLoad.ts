@@ -8,19 +8,27 @@ export type InfiniteLoader = (context: { done: InfiniteLoadDone }) => Promise<vo
  * Wraps the load function of a v-infinite-scroll so a failed page can be retried.
  * After an error the scroller only loads again once its end scrolls out of view and back in, which on a short or
  * empty list never happens; retry() runs the same load again and reports the result to the scroller.
+ * retry() also works without a scroller, to load the first page before there is anything to scroll.
  */
 export function useRetryableLoad(loader: InfiniteLoader) {
     const failed = ref(false);
     const retrying = ref(false);
     let lastDone: InfiniteLoadDone | undefined;
+    let loading = false;
 
     async function run(done: InfiniteLoadDone) {
-        await loader({
-            done: status => {
-                failed.value = status === 'error';
-                done(status);
-            }
-        });
+        loading = true;
+        try {
+            await loader({
+                done: status => {
+                    loading = false;
+                    failed.value = status === 'error';
+                    done(status);
+                }
+            });
+        } finally {
+            loading = false;
+        }
     }
 
     async function onLoad({done}: { done: InfiniteLoadDone }) {
@@ -34,10 +42,10 @@ export function useRetryableLoad(loader: InfiniteLoader) {
     }
 
     async function retry() {
-        if (!lastDone || retrying.value) return;
+        if (loading) return;
         retrying.value = true;
         try {
-            await run(lastDone);
+            await run(status => lastDone?.(status));
         } finally {
             retrying.value = false;
         }
